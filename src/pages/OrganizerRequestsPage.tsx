@@ -4,7 +4,7 @@ import { StatusBadge } from '../components/admin/StatusBadge';
 import { requestRepository, cardRepository, cardAssignmentService, gameRepository } from '../repositories';
 import type { CardRequest, Card, Game, RequestId } from '@bingo-types/index';
 import { buildApprovedWhatsAppMessage } from '../utils/cards';
-import { MessageCircle, Copy, Check } from 'lucide-react';
+import { MessageCircle, Copy, Check, CheckSquare, Square } from 'lucide-react';
 
 export function OrganizerRequestsPage() {
   const hash = window.location.hash;
@@ -14,6 +14,8 @@ export function OrganizerRequestsPage() {
   const [requests, setRequests] = useState<CardRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [generatingId, setGeneratingId] = useState<string | null>(null);
+  const [selectedRequests, setSelectedRequests] = useState<Set<string>>(new Set());
+  const [isApprovingMultiple, setIsApprovingMultiple] = useState(false);
 
   const loadData = useCallback(async (silent = false) => {
     if (!gameId) {
@@ -87,6 +89,57 @@ export function OrganizerRequestsPage() {
     }
   };
 
+  const toggleSelection = (requestId: string) => {
+    const next = new Set(selectedRequests);
+    if (next.has(requestId)) {
+      next.delete(requestId);
+    } else {
+      next.add(requestId);
+    }
+    setSelectedRequests(next);
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedRequests.size === pendingRequests.length && pendingRequests.length > 0) {
+      setSelectedRequests(new Set());
+    } else {
+      setSelectedRequests(new Set(pendingRequests.map(r => r.id)));
+    }
+  };
+
+  const handleApproveMultiple = async () => {
+    if (selectedRequests.size === 0 || !gameId) return;
+    if (!confirm(`¿Aprobar y generar cartones para las ${selectedRequests.size} solicitudes seleccionadas?`)) return;
+
+    setIsApprovingMultiple(true);
+    let successCount = 0;
+    let errorCount = 0;
+
+    for (const reqId of selectedRequests) {
+      const req = pendingRequests.find(r => r.id === reqId);
+      if (!req) continue;
+
+      try {
+        await requestRepository.updateRequestStatus(reqId, 'APROBADA', undefined, gameId);
+        await cardAssignmentService.generateCardsForRequest(reqId, gameId);
+        successCount++;
+      } catch (err: unknown) {
+        console.error(`Error aprobando ${reqId}:`, err);
+        errorCount++;
+      }
+    }
+
+    setSelectedRequests(new Set());
+    setIsApprovingMultiple(false);
+    
+    if (errorCount === 0) {
+      alert(`✅ ${successCount} solicitudes aprobadas y cartones generados exitosamente.`);
+    } else {
+      alert(`⚠️ ${successCount} aprobadas con éxito, pero ${errorCount} fallaron.`);
+    }
+    await loadData();
+  };
+
   if (loading) {
     return <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-secondary)' }}>Cargando panel del organizador...</div>;
   }
@@ -136,7 +189,34 @@ export function OrganizerRequestsPage() {
       </div>
 
       <div style={{ marginBottom: '2rem' }}>
-        <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'white', marginBottom: '1rem' }}>Solicitudes Pendientes ({pendingRequests.length})</h2>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'white', margin: 0 }}>Solicitudes Pendientes ({pendingRequests.length})</h2>
+          {pendingRequests.length > 0 && (
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={toggleSelectAll}
+                style={{ color: 'var(--color-text-secondary)', fontSize: '0.875rem' }}
+              >
+                {selectedRequests.size === pendingRequests.length ? 'Deseleccionar Todo' : 'Seleccionar Todo'}
+              </Button>
+              <Button 
+                variant="primary" 
+                size="sm" 
+                onClick={handleApproveMultiple}
+                disabled={selectedRequests.size === 0 || isApprovingMultiple}
+                style={{ 
+                  background: selectedRequests.size > 0 ? 'var(--color-success)' : 'var(--color-bg-elevated)',
+                  color: selectedRequests.size > 0 ? 'white' : 'var(--color-text-muted)',
+                  fontSize: '0.875rem'
+                }}
+              >
+                {isApprovingMultiple ? 'Procesando...' : `✅ Aprobar (${selectedRequests.size})`}
+              </Button>
+            </div>
+          )}
+        </div>
         {pendingRequests.length === 0 ? (
           <div style={{ padding: '1.5rem', background: 'var(--color-bg-surface)', borderRadius: 'var(--radius-lg)', textAlign: 'center', color: 'var(--color-text-secondary)' }}>
             No hay solicitudes pendientes para este juego.
@@ -144,24 +224,49 @@ export function OrganizerRequestsPage() {
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             {pendingRequests.map(req => (
-              <div key={req.id} style={{ background: 'var(--color-bg-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-xl)', padding: '1.5rem' }}>
+              <div key={req.id} style={{ 
+                background: 'var(--color-bg-surface)', 
+                border: selectedRequests.has(req.id) ? '2px solid var(--color-success)' : '1px solid var(--color-border)', 
+                borderRadius: 'var(--radius-xl)', 
+                padding: '1.5rem',
+                transition: 'all 0.2s'
+              }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
-                  <div>
-                    <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', fontFamily: 'monospace' }}>{req.id}</div>
-                    <div style={{ fontSize: '1.125rem', fontWeight: 700, color: 'white' }}>{req.playerName}</div>
-                    <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>{req.whatsapp}</div>
+                  <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
+                    <button
+                      onClick={() => toggleSelection(req.id)}
+                      style={{ 
+                        background: 'none', 
+                        border: 'none', 
+                        cursor: 'pointer', 
+                        padding: 0, 
+                        marginTop: '4px',
+                        color: selectedRequests.has(req.id) ? 'var(--color-success)' : 'var(--color-text-muted)',
+                        display: 'flex',
+                        alignItems: 'center'
+                      }}
+                      aria-label="Seleccionar solicitud"
+                    >
+                      {selectedRequests.has(req.id) ? <CheckSquare size={24} /> : <Square size={24} />}
+                    </button>
+                    <div>
+                      <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', fontFamily: 'monospace' }}>{req.id}</div>
+                      <div style={{ fontSize: '1.125rem', fontWeight: 700, color: 'white' }}>{req.playerName}</div>
+                      <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>{req.whatsapp}</div>
+                    </div>
                   </div>
                   <StatusBadge status={req.status || 'PENDIENTE'} />
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '1rem', borderTop: '1px solid var(--color-border)' }}>
                   <span style={{ color: 'white', fontWeight: 600 }}>{req.requestedCards} cartón(es) solicitado(s)</span>
                   <Button 
-                    variant="primary" 
+                    variant="ghost" 
                     size="sm" 
                     onClick={() => handleApproveAndGenerate(req.id, req.requestedCards)}
-                    disabled={generatingId === req.id}
+                    disabled={generatingId === req.id || isApprovingMultiple}
+                    style={{ color: 'var(--color-text-secondary)' }}
                   >
-                    {generatingId === req.id ? 'Procesando...' : 'Aprobar y Generar'}
+                    {generatingId === req.id ? 'Procesando...' : 'Aprobar Individual'}
                   </Button>
                 </div>
               </div>

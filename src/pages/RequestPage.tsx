@@ -292,7 +292,36 @@ export function RequestPage() {
                 label="Numero de WhatsApp"
                 placeholder="Ej: 3215177902"
                 value={whatsapp}
-                onChange={(e) => setWhatsapp(e.target.value)}
+                onChange={async (e) => {
+                  const val = e.target.value;
+                  setWhatsapp(val);
+                  setWhatsappError('');
+                  
+                  const normalized = normalizeWhatsApp(val);
+                  if (normalized.length >= 10) {
+                    try {
+                      const registeredName = await requestRepository.getRegisteredNameByWhatsApp(normalized);
+                      if (registeredName) {
+                        setName(registeredName);
+                      }
+                    } catch (err) {
+                      console.error('Error al autocompletar:', err);
+                    }
+                  }
+                }}
+                onBlur={async () => {
+                  const normalized = normalizeWhatsApp(whatsapp);
+                  if (normalized.length >= 10) {
+                    try {
+                      const registeredName = await requestRepository.getRegisteredNameByWhatsApp(normalized);
+                      if (registeredName) {
+                        setName(registeredName);
+                      }
+                    } catch (err) {
+                      console.error('Error al autocompletar:', err);
+                    }
+                  }
+                }}
                 error={whatsappError}
                 maxLength={12}
               />

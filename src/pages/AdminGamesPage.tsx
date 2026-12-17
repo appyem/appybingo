@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { AdminLayout } from '../components/admin/AdminLayout';
 import { Button } from '../components/ui/Button';
-import { gameRepository, cardRepository } from '../repositories';
+import { gameRepository, cardRepository, requestRepository } from '../repositories';
 import { Trash2 } from 'lucide-react';
 import type { Game, GameState, Card } from '@bingo-types/index';
 
@@ -183,13 +183,18 @@ export function AdminGamesPage() {
     try {
       await gameRepository.updateGameState(game.id, newState);
       
-      // LIMPIEZA AUTOMÁTICA DE CARTONES: Al finalizar o cancelar, eliminar todos los cartones del juego
+      // LIMPIEZA AUTOMÁTICA DE BASE DE DATOS: Al finalizar o cancelar, eliminar cartones y solicitudes del juego
       if (newState === 'FINISHED' || newState === 'CANCELLED') {
         try {
+          // 1. Eliminar cartones
           await cardRepository.deleteCardsByGameId(game.id);
-          console.log(`✅ [Limpieza] Todos los cartones del juego "${game.name}" han sido eliminados automáticamente.`);
+          console.log(`✅ [Limpieza] Cartones del juego "${game.name}" eliminados.`);
+          
+          // 2. Eliminar solicitudes asociadas
+          await requestRepository.deleteRequestsByGameId(game.id);
+          console.log(`✅ [Limpieza] Solicitudes del juego "${game.name}" eliminadas.`);
         } catch (cleanupErr) {
-          console.warn('⚠️ No se pudieron eliminar los cartones automáticamente:', cleanupErr);
+          console.warn('⚠️ No se pudo completar la limpieza automática de la base de datos:', cleanupErr);
         }
       }
       

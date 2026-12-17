@@ -147,21 +147,34 @@ export class FirebaseCardRepository implements CardRepository {
   }
 
   async deleteCardsByGameId(gameId: string): Promise<void> {
-    const { collection, query, where, getDocs, writeBatch } = await import('firebase/firestore');
-    // Asumimos que 'db' está importado en este archivo. Si no, ajustaremos.
-    // Buscamos la importación de db para estar seguros, o usamos la global si existe.
-    const q = query(collection(db, 'cards'), where('gameId', '==', gameId));
-    const snapshot = await getDocs(q);
+    const { collection, query, where, getDocs, writeBatch, startAfter, limit } = await import('firebase/firestore');
+    let lastDoc: QueryDocumentSnapshot | null = null;
+    let totalDeleted = 0;
+
+    while (true) {
+      let q = query(collection(db, 'cards'), where('gameId', '==', gameId), limit(500));
+      if (lastDoc) {
+        q = query(collection(db, 'cards'), where('gameId', '==', gameId), startAfter(lastDoc), limit(500));
+      }
+      
+      const snapshot = await getDocs(q);
+      if (snapshot.empty) break;
+      
+      const batch = writeBatch(db);
+      snapshot.docs.forEach((docSnapshot) => {
+        batch.delete(docSnapshot.ref);
+      });
+      
+      await batch.commit();
+      totalDeleted += snapshot.size;
+      
+      if (snapshot.size < 500) break;
+      lastDoc = snapshot.docs[snapshot.docs.length - 1];
+    }
     
-    if (snapshot.empty) return;
-    
-    const batch = writeBatch(db);
-    snapshot.docs.forEach((docSnapshot) => {
-      batch.delete(docSnapshot.ref);
-    });
-    
-    await batch.commit();
-    console.log(`✅ ${snapshot.size} cartones eliminados del juego ${gameId}`);
+    if (totalDeleted > 0) {
+      console.log(`✅ ${totalDeleted} cartones eliminados del juego ${gameId}`);
+    }
   }
 
       async deleteAllCards(): Promise<void> {
