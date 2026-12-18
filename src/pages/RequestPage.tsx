@@ -112,7 +112,7 @@ export function RequestPage() {
     }
     const normalizedPhone = normalizeWhatsApp(whatsapp);
     if (!isValidWhatsApp(normalizedPhone)) {
-      setWhatsappError('Ingresa un numero de WhatsApp colombiano valido (ej: 3215177902)');
+      setWhatsappError('Ingresa un numero de WhatsApp colombiano valido (ej: 3215179153)');
       isValid = false;
     } else {
       setWhatsappError('');
@@ -162,7 +162,7 @@ export function RequestPage() {
     const message = buildWhatsAppRequestMessage(name.trim(), displayPhone, finalQuantity, requestId);
     
     // Determinar el número de destino: organizador si existe, si no, el admin por defecto
-    const rawTarget = game?.organizerWhatsApp || "573215177902";
+    const rawTarget = game?.organizerWhatsApp || "573215179153";
     const cleanTarget = rawTarget.replace(/\D/g, '');
     const targetWhatsApp = cleanTarget.startsWith('57') ? cleanTarget : '57' + cleanTarget;
     
@@ -290,7 +290,7 @@ export function RequestPage() {
               />
               <Input
                 label="Numero de WhatsApp"
-                placeholder="Ej: 3215177902"
+                placeholder="Ej: 3215179153"
                 value={whatsapp}
                 onChange={async (e) => {
                   const val = e.target.value;

@@ -13,7 +13,7 @@ const mockRequests: CardRequest[] = [
     id: 'APPY-ABC123',
     playerId: 'player-1',
     playerName: 'Cristian',
-    whatsapp: '3215177902',
+    whatsapp: '3215179153',
     requestedCards: 3,
     status: 'PENDIENTE',
     createdAt: Date.now()
@@ -95,13 +95,13 @@ describe('Conteo total de cartones solicitados', () => {
 
 describe('Construcción de enlace WhatsApp admin', () => {
   it('construye el enlace correctamente con número colombiano', () => {
-    const link = buildAdminWhatsAppLink('3215177902', 'Hola');
-    expect(link).toBe('whatsapp://send?phone=573215177902&text=Hola');
+    const link = buildAdminWhatsAppLink('3215179153', 'Hola');
+    expect(link).toBe('whatsapp://send?phone=573215179153&text=Hola');
   });
 
   it('construye el enlace con número que ya tiene código de país', () => {
-    const link = buildAdminWhatsAppLink('573215177902', 'Hola');
-    expect(link).toBe('whatsapp://send?phone=573215177902&text=Hola');
+    const link = buildAdminWhatsAppLink('573215179153', 'Hola');
+    expect(link).toBe('whatsapp://send?phone=573215179153&text=Hola');
   });
 });
 

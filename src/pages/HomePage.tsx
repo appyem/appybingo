@@ -277,7 +277,7 @@ export function HomePage() {
       await gameRepository.createGame(gameData);
       
       // Notificación opcional a tu WhatsApp para que sepas que hay uno nuevo para activar
-      const adminWhatsApp = "573215177902"; // ⚠️ Reemplaza con tu número real
+      const adminWhatsApp = "573215179153"; // ⚠️ Reemplaza con tu número real
       const message = `¡Nueva solicitud de Bingo creada automáticamente!\n\n📌 *Evento:* ${orgForm.eventName}\n💰 *Valor cartón:* ${formatCurrency(Number(orgForm.pricePerCard))}\n🕒 *Fecha/Hora:* ${orgForm.scheduledDate ? new Date(orgForm.scheduledDate).toLocaleString('es-CO') : 'Sin programar'}\n👤 *Solicitante:* ${orgForm.requesterName}\n📱 *WhatsApp:* ${orgForm.requesterWhatsApp}\n\nEl juego ya está en estado DRAFT en tu panel.`;
       
       // Limpiar formulario y cerrar modal

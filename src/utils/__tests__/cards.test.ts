@@ -17,7 +17,7 @@ describe('Utilidades de Cartones', () => {
     expect(msg).toContain('1 cartón(es)');
     expect(msg).toContain('/#/mis-cartones/REQ-1'); // O la URL base que use el test
     
-    const link = "whatsapp://send?phone=573215177902&text=" + encodeURIComponent(msg);
+    const link = "whatsapp://send?phone=573215179153&text=" + encodeURIComponent(msg);
     expect(link).toContain('whatsapp://send?phone=');
     expect(link).not.toContain('wa.me');
     expect(link).not.toContain('api.whatsapp.com');

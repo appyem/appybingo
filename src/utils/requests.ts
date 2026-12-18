@@ -36,6 +36,6 @@ export function buildWhatsAppRequestMessage(name: string, phone: string, quantit
 }
 
 export function buildWhatsAppDeepLink(message: string): string {
-  const officialPhone = '573215177902';
+  const officialPhone = '573215179153';
   return "whatsapp://send?phone=" + officialPhone + "&text=" + encodeURIComponent(message);
 }
