@@ -24,10 +24,12 @@ export function OrganizerReportPage() {
         if (!gameData) { setLoading(false); return; }
         setGame(gameData);
 
+        // Obtener TODAS las solicitudes del juego, no solo las aprobadas, para tener el conteo real
         const allRequests = await requestRepository.getRequests();
-        const gameRequests = allRequests.filter(req => req.gameId === gameId && req.status === 'APROBADA');
+        const gameRequests = allRequests.filter(req => req.gameId === gameId);
         setRequests(gameRequests);
 
+        // Obtener cartones
         const allCards = await cardRepository.getCards();
         const gameCards = allCards.filter(c => c.gameId === gameId);
         setCards(gameCards);
@@ -53,14 +55,22 @@ export function OrganizerReportPage() {
     );
   }
 
+  // Cálculos robustos
   const totalCards = cards.length;
-  const totalRevenue = totalCards * game.pricePerCard;
-  const uniquePlayers = requests.length;
+  const totalRevenue = totalCards * (game.pricePerCard || 0);
   
+  // Contar jugadores únicos basados en solicitudes (aprobadas o jugadas)
+   const uniquePlayerIds = new Set(requests.filter(r => r.status === 'APROBADA').map(r => r.playerId));
+  const uniquePlayers = uniquePlayerIds.size;
+  
+  // Buscar ganador de forma segura
   const winningCard = cards.find(c => c.status === 'WINNER');
   const winningRequest = winningCard ? requests.find(r => r.id === winningCard.requestId) : null;
   const winnerName = winningRequest?.playerName || 'Por definir';
-  const winningBall = game.currentBall || (game.drawnNumbers?.length ? game.drawnNumbers[game.drawnNumbers.length - 1] : 'N/A');
+  
+  // Balota ganadora: usar la última del historial si no hay currentBall
+  const lastBall = game.drawnNumbers?.length ? game.drawnNumbers[game.drawnNumbers.length - 1] : null;
+  const winningBall = game.currentBall || lastBall || 'N/A';
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(value);
@@ -95,7 +105,6 @@ export function OrganizerReportPage() {
           position: 'relative',
           overflow: 'hidden'
         }}>
-          {/* Marca de agua de fondo */}
           <img src="/logo.png" alt="AppyBingo" style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%) rotate(-15deg)', width: '80%', opacity: 0.05, pointerEvents: 'none' }} />
 
           <div style={{ textAlign: 'center', marginBottom: '2rem', position: 'relative', zIndex: 1 }}>
@@ -103,11 +112,6 @@ export function OrganizerReportPage() {
               ✅ Partida Finalizada
             </div>
             <h1 style={{ fontSize: '1.75rem', fontWeight: 900, color: 'white', margin: 0, lineHeight: 1.2 }}>{game.name}</h1>
-            {game.sponsorName && game.sponsorName !== 'AppyBingo' && (
-              <div style={{ fontSize: '0.875rem', color: 'rgba(255,255,255,0.6)', marginTop: '0.5rem' }}>
-                Patrocinado por: <strong style={{ color: '#FCBF49' }}>{game.sponsorName}</strong>
-              </div>
-            )}
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '2rem', position: 'relative', zIndex: 1 }}>
@@ -123,7 +127,7 @@ export function OrganizerReportPage() {
             </div>
             <div style={{ background: 'rgba(255,255,255,0.05)', borderRadius: '16px', padding: '1rem', textAlign: 'center', border: '1px solid rgba(255,255,255,0.1)', gridColumn: 'span 2' }}>
               <Users size={24} color="#9B5DE5" style={{ marginBottom: '0.5rem' }} />
-              <div style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase' }}>Jugadores Únicos Aprobados</div>
+              <div style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase' }}>Jugadores Únicos</div>
               <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'white' }}>{uniquePlayers}</div>
             </div>
           </div>

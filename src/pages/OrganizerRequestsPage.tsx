@@ -68,27 +68,48 @@ export function OrganizerRequestsPage() {
     };
   }, [loadData]);
 
-  // NUEVA FUNCIÓN: Descargar Base de Datos
+    // FUNCIÓN MEJORADA: Descargar Base de Datos Inteligente
   const handleDownloadDatabase = async () => {
-    if (!game?.organizerId) {
-      alert('No se pudo identificar al organizador de este juego.');
+    if (!game?.organizerId && !game?.id) {
+      alert('No se pudo identificar el juego.');
       return;
     }
 
     try {
-      const players = await organizerRepository.getPlayers(game.organizerId);
+      let playersData: { name: string; whatsapp: string; cedula?: string }[] = [];
       
-      if (players.length === 0) {
-        alert('No hay jugadores registrados aún para descargar.');
+      // 1. Intentar obtener jugadores únicos del organizador
+      if (game.organizerId) {
+        const orgPlayers = await organizerRepository.getPlayers(game.organizerId);
+        playersData = orgPlayers;
+      }
+
+      // 2. Si no hay jugadores únicos, extraer datos de las solicitudes aprobadas del juego
+      if (playersData.length === 0) {
+        const allRequests = await requestRepository.getRequests();
+        const gameRequests = allRequests.filter(r => r.gameId === game.id && r.status === 'APROBADA');
+        
+        if (gameRequests.length > 0) {
+          playersData = gameRequests.map(r => ({
+            name: r.playerName,
+            whatsapp: r.whatsapp,
+            cedula: 'N/A', // Las solicitudes no siempre guardan cédula directamente aquí
+            organizerId: game.organizerId
+          }));
+        }
+      }
+      
+      if (playersData.length === 0) {
+        alert('No se encontraron registros de jugadores ni solicitudes aprobadas para este juego.');
         return;
       }
 
       // Convertimos los datos al formato estricto del Excel
-      const excelData = players.map(p => ({
+      const excelData = playersData.map(p => ({
         'Nombre Completo': p.name,
         'WhatsApp': p.whatsapp,
         'Cédula': p.cedula || 'N/A',
-        'Puesto de Votación': 'N/A', // Estos datos están en la colección 'players' principal
+        'Puesto de Votación': 'N/A', 
         'Mesa': 'N/A',
         'Municipio': 'N/A',
         'Departamento': 'N/A',
@@ -100,11 +121,19 @@ export function OrganizerRequestsPage() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Base_Datos_Organizador_${game.organizerId}.xlsx`;
+      const fileName = `Base_Datos_${game.name.replace(/\s+/g, '_')}.xlsx`;
+      a.download = fileName;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
+
+      const message = `Hola, aquí tienes la base de datos actualizada del juego "${game.name}". Incluye nombres y WhatsApp de los participantes. 📊✅`;
+      const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
+      
+      setTimeout(() => {
+        window.open(whatsappUrl, '_blank');
+      }, 2000);
 
     } catch (error) {
       console.error('Error descargando base de datos:', error);
