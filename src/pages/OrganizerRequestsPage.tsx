@@ -1,10 +1,11 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Button } from '../components/ui/Button';
 import { StatusBadge } from '../components/admin/StatusBadge';
-import { requestRepository, cardRepository, cardAssignmentService, gameRepository } from '../repositories';
+import { requestRepository, cardRepository, cardAssignmentService, gameRepository, organizerRepository } from '../repositories'; // <-- Agregado organizerRepository
+import { generatePlayerExcel } from '../services/ExcelService'; // <-- NUEVO IMPORT
 import type { CardRequest, Card, Game, RequestId } from '@bingo-types/index';
 import { buildApprovedWhatsAppMessage } from '../utils/cards';
-import { MessageCircle, Copy, Check, CheckSquare, Square } from 'lucide-react';
+import { MessageCircle, Copy, Check, CheckSquare, Square, Download } from 'lucide-react'; // <-- Agregado Download
 
 export function OrganizerRequestsPage() {
   const hash = window.location.hash;
@@ -66,6 +67,50 @@ export function OrganizerRequestsPage() {
       clearInterval(intervalId);
     };
   }, [loadData]);
+
+  // NUEVA FUNCIÓN: Descargar Base de Datos
+  const handleDownloadDatabase = async () => {
+    if (!game?.organizerId) {
+      alert('No se pudo identificar al organizador de este juego.');
+      return;
+    }
+
+    try {
+      const players = await organizerRepository.getPlayers(game.organizerId);
+      
+      if (players.length === 0) {
+        alert('No hay jugadores registrados aún para descargar.');
+        return;
+      }
+
+      // Convertimos los datos al formato estricto del Excel
+      const excelData = players.map(p => ({
+        'Nombre Completo': p.name,
+        'WhatsApp': p.whatsapp,
+        'Cédula': p.cedula || 'N/A',
+        'Puesto de Votación': 'N/A', // Estos datos están en la colección 'players' principal
+        'Mesa': 'N/A',
+        'Municipio': 'N/A',
+        'Departamento': 'N/A',
+        'Enlace Maps': ''
+      }));
+
+      // Generar y descargar
+      const blob = generatePlayerExcel(excelData);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Base_Datos_Organizador_${game.organizerId}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+    } catch (error) {
+      console.error('Error descargando base de datos:', error);
+      alert('Hubo un error al generar el archivo.');
+    }
+  };
 
   const handleApproveAndGenerate = async (requestId: RequestId, requestedCards: number) => {
     if (!gameId) return;
@@ -166,6 +211,26 @@ export function OrganizerRequestsPage() {
         <h1 style={{ fontSize: '1.875rem', fontWeight: 700, color: 'white', marginBottom: '0.5rem' }}>Panel del Organizador</h1>
         <p style={{ color: 'var(--color-text-secondary)' }}>Juego: <strong style={{ color: 'var(--color-primary)' }}>{game.name}</strong></p>
         
+        {/* Botón de Descarga de Excel */}
+        <Button 
+          variant="primary" 
+          size="lg" 
+          onClick={handleDownloadDatabase}
+          style={{ 
+            marginTop: '1rem',
+            width: '100%', 
+            maxWidth: '400px',
+            background: 'linear-gradient(135deg, #25D366 0%, #128C7E 100%)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '0.5rem',
+            margin: '1rem auto 0 auto'
+          }}
+        >
+          <Download size={20} /> Descargar Base de Datos (Excel)
+        </Button>
+
         {game.state === 'FINISHED' && (
           <Button 
             variant="primary" 

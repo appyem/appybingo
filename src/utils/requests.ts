@@ -15,7 +15,12 @@ export function generateRequestId(): string {
 }
 
 export function normalizeWhatsApp(phone: string): string {
-  return phone.replace(/\D/g, '');
+  let cleaned = phone.replace(/\D/g, '');
+  // Si es un número colombiano de 10 dígitos que empieza en 3, agregar 57
+  if (cleaned.length === 10 && cleaned.startsWith('3')) {
+    cleaned = '57' + cleaned;
+  }
+  return cleaned;
 }
 
 export function isValidWhatsApp(phone: string): boolean {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ClipboardList, Ticket, Gamepad2, Settings, LogOut, Trophy, Menu, X } from 'lucide-react';
+import { ClipboardList, Ticket, Gamepad2, Settings, LogOut, Trophy, Menu, X, Users } from 'lucide-react'; // <-- Agregado Users
 import { useAuth } from '../../context/useAuth';
 
 interface AdminLayoutProps {
@@ -15,6 +15,7 @@ export function AdminLayout({ children, currentPath }: AdminLayoutProps) {
     { path: '/admin/requests', label: 'Solicitudes', icon: ClipboardList },
     { path: '/admin/cards', label: 'Cartones', icon: Ticket },
     { path: '/admin/games', label: 'Partidas', icon: Gamepad2 },
+    { path: '/admin/organizers', label: 'Organizadores', icon: Users }, // <-- NUEVA PESTAÑA
     { path: '/admin/winners', label: 'Ganadores', icon: Trophy },
     { path: '/admin/settings', label: 'Configuración', icon: Settings },
   ];

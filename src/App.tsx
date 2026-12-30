@@ -15,6 +15,7 @@ import { AdminWinnersPage } from './pages/AdminWinnersPage';
 import { GameRoomPage } from './pages/GameRoomPage';
 import { OrganizerRequestsPage } from './pages/OrganizerRequestsPage';
 import { OrganizerReportPage } from './pages/OrganizerReportPage';
+import { AdminOrganizersPage } from './pages/AdminOrganizersPage'; // <-- NUEVA IMPORTACIÓN
 
 function AppContent() {
   const { user, loading } = useAuth();
@@ -60,6 +61,9 @@ function AppContent() {
     }
     if (hash === '#/admin/winners') {
       return <AdminWinnersPage />;
+    }
+    if (hash === '#/admin/organizers') { // <-- NUEVA RUTA
+      return <AdminOrganizersPage />;
     }
     
     // Ruta por defecto del admin
