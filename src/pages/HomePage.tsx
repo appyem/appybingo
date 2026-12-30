@@ -246,7 +246,7 @@ export function HomePage() {
     return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(value);
   };
 
-      const handleOrganizeSubmit = async (e: React.FormEvent) => {
+            const handleOrganizeSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
     
@@ -299,7 +299,18 @@ export function HomePage() {
       });
       setShowOrganizeModal(false);
       
-      window.open(`https://api.whatsapp.com/send?phone=${adminWhatsApp}&text=${encodeURIComponent(message)}`, '_blank');
+            // Usamos location.href para asegurar compatibilidad y evitar el error de window.open
+      const whatsappUrl = `https://api.whatsapp.com/send?phone=${adminWhatsApp}&text=${encodeURIComponent(message)}`;
+      
+      // Intentamos abrir en nueva pestaña, si falla usamos la misma ventana
+      try {
+        const newWindow = window.open(whatsappUrl, '_blank');
+        if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
+          window.location.href = whatsappUrl;
+        }
+            } catch {
+        window.location.href = whatsappUrl;
+      }
       
       alert('¡Juego creado exitosamente! Un administrador lo revisará y activará pronto.');
     } catch (error: unknown) {
@@ -479,11 +490,7 @@ export function HomePage() {
             </p>
             <button
               type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setShowOrganizeModal(true);
-              }}
+              onClick={() => setShowOrganizeModal(true)}
               className="cta-button-premium"
               style={{
                 background: 'linear-gradient(135deg, #FCBF49 0%, #F77F00 100%)',
