@@ -927,19 +927,36 @@ function GameCard({ game, isActive, formatCurrency }: { game: Game; isActive: bo
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
           <h3 style={{ fontSize: '1.375rem', fontWeight: 800, color: 'white' }}>{game.name}</h3>
-          <span style={{
-            padding: '0.375rem 0.875rem',
-            borderRadius: '9999px',
-            fontSize: '0.75rem',
-            fontWeight: 700,
-            background: badgeBg,
-            color: badgeColor,
-            border: `2px solid ${badgeColor}`,
-            textTransform: 'uppercase',
-            letterSpacing: '0.05em'
-          }}>
-            {isActive ? '🔴 EN VIVO' : '🟢 PRÓXIMA'}
-          </span>
+                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+            {game.isPrivate && (
+              <span style={{
+                padding: '0.375rem 0.875rem',
+                borderRadius: '9999px',
+                fontSize: '0.75rem',
+                fontWeight: 700,
+                background: 'rgba(252, 191, 73, 0.15)',
+                color: '#FCBF49',
+                border: '2px solid #FCBF49',
+                textTransform: 'uppercase',
+                letterSpacing: '0.05em'
+              }}>
+                🔒 PRIVADO
+              </span>
+            )}
+            <span style={{
+              padding: '0.375rem 0.875rem',
+              borderRadius: '9999px',
+              fontSize: '0.75rem',
+              fontWeight: 700,
+              background: badgeBg,
+              color: badgeColor,
+              border: `2px solid ${badgeColor}`,
+              textTransform: 'uppercase',
+              letterSpacing: '0.05em'
+            }}>
+              {isActive ? '🔴 EN VIVO' : '🟢 PRÓXIMA'}
+            </span>
+          </div>
         </div>
         <p style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>Variante: {game.variant}</p>
         {game.scheduledAt && !isActive && (
@@ -1017,7 +1034,23 @@ function GameCard({ game, isActive, formatCurrency }: { game: Game; isActive: bo
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-        {isActive ? (
+               {game.isPrivate ? (
+          <div style={{
+            padding: '1rem',
+            background: 'linear-gradient(135deg, rgba(252, 191, 73, 0.1) 0%, rgba(247, 127, 0, 0.1) 100%)',
+            border: '2px solid rgba(252, 191, 73, 0.4)',
+            borderRadius: 'var(--radius-lg)',
+            textAlign: 'center'
+          }}>
+            <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>🔒</div>
+            <div style={{ fontSize: '0.875rem', color: '#FCBF49', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.25rem' }}>
+              Juego Privado
+            </div>
+            <div style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.7)', lineHeight: 1.4 }}>
+              Este bingo es exclusivo. Contacta al organizador para obtener acceso.
+            </div>
+          </div>
+        ) : isActive ? (
           <>
             <Button 
               variant="primary" 

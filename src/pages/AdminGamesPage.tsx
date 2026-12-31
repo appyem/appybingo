@@ -18,6 +18,7 @@ export function AdminGamesPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [scheduledDate, setScheduledDate] = useState('');
   const [sponsorName, setSponsorName] = useState('');
+  const [isPrivate, setIsPrivate] = useState(false); 
   const [creating, setCreating] = useState(false);
   const [drawing, setDrawing] = useState<string | null>(null);
   const [deletingGame, setDeletingGame] = useState<string | null>(null);
@@ -139,13 +140,14 @@ export function AdminGamesPage() {
       }
 
       // Construcción 100% tipada sin 'any' y sin 'undefined' en campos requeridos
-      const gameData: Omit<Game, 'id' | 'createdAt' | 'updatedAt'> = {
+            const gameData: Omit<Game, 'id' | 'createdAt' | 'updatedAt'> = {
         name: newGameName.trim(),
         variant: 'BINGO_75',
         state: 'DRAFT',
         createdBy: 'admin',
         pricePerCard: Number(pricePerCard),
         prizeType,
+        isPrivate, 
         ...(prizeType === 'CASH' ? { prizeValue: Number(prizeValue) } : {}),
         ...(prizeType === 'PRODUCT' ? { 
           prizeName: prizeName.trim(),
@@ -167,6 +169,7 @@ export function AdminGamesPage() {
       setSelectedFile(null);
       setScheduledDate('');
       setSponsorName('');
+      setIsPrivate(false); // <-- RESETEAR CHECKBOX
       await loadGames();
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Desconocido';
@@ -440,7 +443,7 @@ export function AdminGamesPage() {
                   <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: '0.5rem' }}>Fecha y Hora Programada</label>
                   <input type="datetime-local" value={scheduledDate} onChange={(e) => setScheduledDate(e.target.value)} style={{ width: '100%', padding: '0.75rem 1rem', background: 'var(--color-bg-elevated)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', color: 'white', fontSize: '0.875rem' }} />
                 </div>
-                <div>
+                                <div>
                   <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 500, color: 'var(--color-text-secondary)', marginBottom: '0.5rem' }}>Patrocinador de la Partida (Opcional)</label>
                   <input 
                     type="text" 
@@ -449,6 +452,18 @@ export function AdminGamesPage() {
                     onChange={(e) => setSponsorName(e.target.value)} 
                     style={{ width: '100%', padding: '0.75rem 1rem', background: 'var(--color-bg-elevated)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', color: 'white', fontSize: '0.875rem' }} 
                   />
+                </div>
+                <div style={{ gridColumn: 'span 4', display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '1rem', background: 'rgba(252, 191, 73, 0.05)', borderRadius: 'var(--radius-lg)', border: '1px solid rgba(252, 191, 73, 0.2)' }}>
+                  <input 
+                    type="checkbox" 
+                    id="isPrivate"
+                    checked={isPrivate}
+                    onChange={(e) => setIsPrivate(e.target.checked)}
+                    style={{ width: '20px', height: '20px', accentColor: '#FCBF49', cursor: 'pointer' }}
+                  />
+                  <label htmlFor="isPrivate" style={{ color: 'rgba(255,255,255,0.9)', fontSize: '0.9rem', cursor: 'pointer', userSelect: 'none', fontWeight: 600 }}>
+                    🔒 Juego Privado (Solo accesible por enlace directo)
+                  </label>
                 </div>
                 <Button variant="primary" size="md" type="submit" disabled={creating || !newGameName.trim() || !pricePerCard || (prizeType === 'CASH' && !prizeValue) || (prizeType === 'PRODUCT' && !prizeName.trim())}>
                   {creating ? 'Creando...' : 'Crear Juego'}
