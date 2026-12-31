@@ -185,7 +185,7 @@ export function HomePage() {
   const [loading, setLoading] = useState(true);
   const [showOrganizeModal, setShowOrganizeModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [orgForm, setOrgForm] = useState({
+    const [orgForm, setOrgForm] = useState({
     eventName: '',
     pricePerCard: '',
     prizeType: 'CASH' as 'CASH' | 'PRODUCT',
@@ -196,7 +196,8 @@ export function HomePage() {
     scheduledDate: '',
     requesterName: '',
     requesterWhatsApp: '',
-    requireCedula: false
+    requireCedula: false,
+    isPrivate: false // <-- NUEVO CAMPO
   });
 
   useEffect(() => {
@@ -264,12 +265,12 @@ export function HomePage() {
       });
 
       // 3. Construir los datos del juego vinculados al organizador
-      const gameData: Omit<Game, 'id' | 'createdAt' | 'updatedAt'> = {
+        const gameData: Omit<Game, 'id' | 'createdAt' | 'updatedAt'> = {
         name: orgForm.eventName.trim(),
         variant: 'BINGO_75',
         state: 'DRAFT',
         createdBy: orgForm.requesterName.trim() || 'Solicitante',
-        organizerId: organizerId, // <-- VINCULACIÓN CLAVE
+        organizerId: organizerId,
         pricePerCard: Number(orgForm.pricePerCard) || 0,
         prizeType: orgForm.prizeType,
         ...(orgForm.prizeType === 'CASH' ? { prizeValue: Number(orgForm.prizeValue) || 0 } : {}),
@@ -280,7 +281,8 @@ export function HomePage() {
         ...(orgForm.scheduledDate ? { scheduledAt: new Date(orgForm.scheduledDate).getTime() } : {}),
         sponsorName: orgForm.sponsorName.trim() || 'AppyBingo',
         organizerWhatsApp: organizerId,
-        requireCedula: orgForm.requireCedula
+        requireCedula: orgForm.requireCedula,
+        isPrivate: orgForm.isPrivate // <-- NUEVO CAMPO
       };
 
       // 4. Crear el juego
@@ -291,11 +293,12 @@ export function HomePage() {
       const message = `¡Nueva solicitud de Bingo creada automáticamente!\n\n📌 *Evento:* ${orgForm.eventName}\n💰 *Valor cartón:* ${formatCurrency(Number(orgForm.pricePerCard))}\n🕒 *Fecha/Hora:* ${orgForm.scheduledDate ? new Date(orgForm.scheduledDate).toLocaleString('es-CO') : 'Sin programar'}\n👤 *Solicitante:* ${orgForm.requesterName}\n📱 *WhatsApp:* ${orgForm.requesterWhatsApp}\n\nEl juego ya está en estado DRAFT en tu panel.`;
       
       // Limpiar formulario y cerrar modal
-      setOrgForm({
+            setOrgForm({
         eventName: '', pricePerCard: '', prizeType: 'CASH',
         prizeValue: '', prizeName: '', prizeDescription: '',
         sponsorName: '', scheduledDate: '', requesterName: '', requesterWhatsApp: '',
-        requireCedula: false // <-- Agregado para cumplir con el tipo
+        requireCedula: false,
+        isPrivate: false // <-- RESETEAR CAMPO
       });
       setShowOrganizeModal(false);
       
@@ -716,7 +719,7 @@ export function HomePage() {
                 </div>
               </div>
 
-              {/* --- Checkbox para solicitar cédula --- */}
+                            {/* --- Checkbox para solicitar cédula --- */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '1rem', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', marginBottom: '1rem' }}>
                 <input 
                   type="checkbox" 
@@ -727,6 +730,20 @@ export function HomePage() {
                 />
                 <label htmlFor="reqCedula" style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.9rem', cursor: 'pointer', userSelect: 'none' }}>
                   🆔 Solicitar número de cédula a los jugadores
+                </label>
+              </div>
+
+              {/* --- Checkbox para Juego Privado --- */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '1rem', background: 'rgba(252, 191, 73, 0.05)', borderRadius: '12px', border: '1px solid rgba(252, 191, 73, 0.3)', marginBottom: '1rem' }}>
+                <input 
+                  type="checkbox" 
+                  id="isPrivateGame"
+                  checked={orgForm.isPrivate}
+                  onChange={(e) => setOrgForm({...orgForm, isPrivate: e.target.checked})}
+                  style={{ width: '20px', height: '20px', accentColor: '#FCBF49', cursor: 'pointer' }}
+                />
+                <label htmlFor="isPrivateGame" style={{ color: '#FCBF49', fontSize: '0.9rem', cursor: 'pointer', userSelect: 'none', fontWeight: 600 }}>
+                  🔒 Marcar como Juego Privado (Solo accesible por mi enlace directo)
                 </label>
               </div>
 
