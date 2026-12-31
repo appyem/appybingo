@@ -1,10 +1,11 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Button } from '../components/ui/Button';
 import { StatusBadge } from '../components/admin/StatusBadge';
-import { requestRepository, cardRepository, cardAssignmentService, gameRepository } from '../repositories';
+import { requestRepository, cardRepository, cardAssignmentService, gameRepository, organizerRepository } from '../repositories'; // <-- Agregado organizerRepository
+import { generatePlayerExcel } from '../services/ExcelService'; // <-- NUEVO IMPORT
 import type { CardRequest, Card, Game, RequestId } from '@bingo-types/index';
 import { buildApprovedWhatsAppMessage } from '../utils/cards';
-import { MessageCircle, Copy, Check, CheckSquare, Square } from 'lucide-react';
+import { MessageCircle, Copy, Check, CheckSquare, Square, Download } from 'lucide-react'; // <-- Agregado Download
 
 export function OrganizerRequestsPage() {
   const hash = window.location.hash;
@@ -66,6 +67,79 @@ export function OrganizerRequestsPage() {
       clearInterval(intervalId);
     };
   }, [loadData]);
+
+    // FUNCIÓN MEJORADA: Descargar Base de Datos Inteligente
+  const handleDownloadDatabase = async () => {
+    if (!game?.organizerId && !game?.id) {
+      alert('No se pudo identificar el juego.');
+      return;
+    }
+
+    try {
+      let playersData: { name: string; whatsapp: string; cedula?: string }[] = [];
+      
+      // 1. Intentar obtener jugadores únicos del organizador
+      if (game.organizerId) {
+        const orgPlayers = await organizerRepository.getPlayers(game.organizerId);
+        playersData = orgPlayers;
+      }
+
+      // 2. Si no hay jugadores únicos, extraer datos de las solicitudes aprobadas del juego
+      if (playersData.length === 0) {
+        const allRequests = await requestRepository.getRequests();
+        const gameRequests = allRequests.filter(r => r.gameId === game.id && r.status === 'APROBADA');
+        
+        if (gameRequests.length > 0) {
+          playersData = gameRequests.map(r => ({
+            name: r.playerName,
+            whatsapp: r.whatsapp,
+            cedula: 'N/A', // Las solicitudes no siempre guardan cédula directamente aquí
+            organizerId: game.organizerId
+          }));
+        }
+      }
+      
+      if (playersData.length === 0) {
+        alert('No se encontraron registros de jugadores ni solicitudes aprobadas para este juego.');
+        return;
+      }
+
+      // Convertimos los datos al formato estricto del Excel
+      const excelData = playersData.map(p => ({
+        'Nombre Completo': p.name,
+        'WhatsApp': p.whatsapp,
+        'Cédula': p.cedula || 'N/A',
+        'Puesto de Votación': 'N/A', 
+        'Mesa': 'N/A',
+        'Municipio': 'N/A',
+        'Departamento': 'N/A',
+        'Enlace Maps': ''
+      }));
+
+      // Generar y descargar
+      const blob = generatePlayerExcel(excelData);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const fileName = `Base_Datos_${game.name.replace(/\s+/g, '_')}.xlsx`;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+      const message = `Hola, aquí tienes la base de datos actualizada del juego "${game.name}". Incluye nombres y WhatsApp de los participantes. 📊✅`;
+      const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
+      
+      setTimeout(() => {
+        window.open(whatsappUrl, '_blank');
+      }, 2000);
+
+    } catch (error) {
+      console.error('Error descargando base de datos:', error);
+      alert('Hubo un error al generar el archivo.');
+    }
+  };
 
   const handleApproveAndGenerate = async (requestId: RequestId, requestedCards: number) => {
     if (!gameId) return;
@@ -166,6 +240,26 @@ export function OrganizerRequestsPage() {
         <h1 style={{ fontSize: '1.875rem', fontWeight: 700, color: 'white', marginBottom: '0.5rem' }}>Panel del Organizador</h1>
         <p style={{ color: 'var(--color-text-secondary)' }}>Juego: <strong style={{ color: 'var(--color-primary)' }}>{game.name}</strong></p>
         
+        {/* Botón de Descarga de Excel */}
+        <Button 
+          variant="primary" 
+          size="lg" 
+          onClick={handleDownloadDatabase}
+          style={{ 
+            marginTop: '1rem',
+            width: '100%', 
+            maxWidth: '400px',
+            background: 'linear-gradient(135deg, #25D366 0%, #128C7E 100%)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '0.5rem',
+            margin: '1rem auto 0 auto'
+          }}
+        >
+          <Download size={20} /> Descargar Base de Datos (Excel)
+        </Button>
+
         {game.state === 'FINISHED' && (
           <Button 
             variant="primary" 

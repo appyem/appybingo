@@ -38,7 +38,7 @@ export interface Game {
 }
 
 export interface Player {
-  id: PlayerId; name: string; whatsapp: string; status: PlayerStatus;
+  id: PlayerId; name: string; whatsapp: string; cedula?: string; status: PlayerStatus;
   createdAt: number; updatedAt: number;
 }
 
@@ -73,4 +73,65 @@ export interface Winner {
 export interface Administrator {
   id: UUID; email: string; displayName: string;
   role: 'SUPER_ADMIN' | 'ADMIN' | 'OPERATOR'; createdAt: number;
+}
+
+// Agrega esta interfaz junto a las demás
+export interface Organizer {
+  id: string; // Será el número de WhatsApp normalizado
+  name: string;
+  whatsapp: string;
+  cedula?: string;
+  createdAt: number;
+}
+
+// Actualiza la interfaz Game existente para incluir el organizerId
+export interface Game {
+  id: GameId; 
+  name: string; 
+  variant: BingoVariant; 
+  state: GameState;
+  createdAt: number; 
+  updatedAt: number; 
+  createdBy: string;
+  organizerId?: string; // <-- NUEVO: Vincula el juego al organizador
+  pricePerCard: number;
+  prizeType?: PrizeType;
+  prizeValue?: number;
+  prizeName?: string;
+  prizeDescription?: string;
+  prizeImageUrl?: string;
+  scheduledAt?: number;
+  currentBall?: number | null;
+  drawnNumbers?: number[];
+  sponsorName?: string;
+  organizerWhatsApp?: string;
+  requireCedula?: boolean;
+}
+
+export interface Player {
+  id: PlayerId; 
+  name: string; 
+  whatsapp: string; 
+  cedula?: string; 
+  // Campos nuevos de PlacAPI
+  puestoVotacion?: string; 
+  mesaVotacion?: string;
+  direccionPuesto?: string;
+  municipioVotacion?: string;
+  departamentoVotacion?: string;
+  mapsUrl?: string;
+  status: PlayerStatus;
+  createdAt: number; 
+  updatedAt: number;
+}
+
+export type OrganizerCategory = 'NEGOCIO' | 'POLITICA' | 'CASUAL' | 'EMPRESAS' | 'OTROS';
+
+export interface Organizer {
+  id: string; 
+  name: string;
+  whatsapp: string;
+  cedula?: string;
+  categoria?: OrganizerCategory; // <-- NUEVO: Para clasificarlos
+  createdAt: number;
 }

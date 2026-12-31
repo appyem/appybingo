@@ -183,18 +183,18 @@ export function AdminGamesPage() {
     try {
       await gameRepository.updateGameState(game.id, newState);
       
-      // LIMPIEZA AUTOMÁTICA DE BASE DE DATOS: Al finalizar o cancelar, eliminar cartones y solicitudes del juego
-      if (newState === 'FINISHED' || newState === 'CANCELLED') {
+           // ARCHIVADO DE DATOS: Al finalizar, aprobamos las pendientes para que persistan en el reporte
+      if (newState === 'FINISHED') {
         try {
-          // 1. Eliminar cartones
-          await cardRepository.deleteCardsByGameId(game.id);
-          console.log(`✅ [Limpieza] Cartones del juego "${game.name}" eliminados.`);
+          const allRequests = await requestRepository.getRequests();
+          const pendingRequests = allRequests.filter(r => r.gameId === game.id && r.status === 'PENDIENTE');
           
-          // 2. Eliminar solicitudes asociadas
-          await requestRepository.deleteRequestsByGameId(game.id);
-          console.log(`✅ [Limpieza] Solicitudes del juego "${game.name}" eliminadas.`);
-        } catch (cleanupErr) {
-          console.warn('⚠️ No se pudo completar la limpieza automática de la base de datos:', cleanupErr);
+          for (const req of pendingRequests) {
+            await requestRepository.updateRequestStatus(req.id, 'APROBADA');
+          }
+          console.log(`✅ [Archivo] Solicitudes pendientes del juego "${game.name}" procesadas para reporte.`);
+        } catch (archiveErr) {
+          console.warn('⚠️ No se pudieron procesar las solicitudes:', archiveErr);
         }
       }
       

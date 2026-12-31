@@ -8,13 +8,23 @@ import {
   formatWhatsAppDisplay,
   buildWhatsAppRequestMessage
 } from '../utils/requests';
-import { requestRepository, gameRepository } from '../repositories';
-import { createUUID } from '@utils/ids';
+import { requestRepository, gameRepository, playerRepository } from '../repositories';
+import { consultarPuestoVotacion } from '../services/PlacApiService';
 import type { Game } from '@bingo-types/index';
 
 type Step = 'FORM' | 'SUMMARY' | 'SUCCESS';
 
-// Componente de Bola 3D Realista (reutilizado del Hero)
+// Interfaz para los datos del puesto de votación
+interface PuestoVotacionData {
+  puesto: string;
+  mesa: string;
+  direccion: string;
+  municipio: string;
+  departamento: string;
+  mapsUrl?: string;
+}
+
+// Componente de Bola 3D Realista
 const BingoBall3D = ({ number, color, size = 70, delay = 0, x, y }: { 
   number: number; 
   color: string; 
@@ -76,7 +86,6 @@ const BingoBall3D = ({ number, color, size = 70, delay = 0, x, y }: {
   </div>
 );
 
-// Partícula decorativa
 const Sparkle = ({ x, y, size, delay }: { x: string; y: string; size: number; delay: number }) => (
   <div style={{ position: 'absolute', left: x, top: y, width: `${size}px`, height: `${size}px`, background: 'radial-gradient(circle, #FCBF49 0%, rgba(252,191,73,0) 70%)', borderRadius: '50%', animation: 'sparkle 2s ease-in-out infinite', animationDelay: `${delay}s`, pointerEvents: 'none' }} />
 );
@@ -89,11 +98,16 @@ export function RequestPage() {
   const [step, setStep] = useState<Step>('FORM');
   const [name, setName] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
+  const [cedula, setCedula] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [nameError, setNameError] = useState('');
   const [whatsappError, setWhatsappError] = useState('');
   const [requestId, setRequestId] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  const [puestoInfo, setPuestoInfo] = useState<PuestoVotacionData | null>(null);
+  const [isCheckingPlace, setIsCheckingPlace] = useState(false);
+
   const isFreeGame = game?.pricePerCard === 0;
 
   useEffect(() => {
@@ -124,21 +138,39 @@ export function RequestPage() {
     if (validateForm() && !isSubmitting) {
       setIsSubmitting(true);
       try {
+        const normalizedPhone = normalizeWhatsApp(whatsapp);
         const newRequestId = 'APPY-' + Math.random().toString(36).substring(2, 8).toUpperCase();
-        const playerId = createUUID();
-        // Si es juego gratuito, forzar cantidad a 1
+        
+        await playerRepository.save({
+          id: normalizedPhone,
+          name: name.trim(),
+          whatsapp: normalizedPhone,
+          cedula: cedula.trim(),
+          puestoVotacion: puestoInfo?.puesto || '',
+          mesaVotacion: puestoInfo?.mesa || '',
+          direccionPuesto: puestoInfo?.direccion || '',
+          municipioVotacion: puestoInfo?.municipio || '',
+          departamentoVotacion: puestoInfo?.departamento || '',
+          mapsUrl: puestoInfo?.mapsUrl || '',
+          status: 'REQUESTED',
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        });
+
+        const officialPlayer = await playerRepository.findById(normalizedPhone);
+        const finalName = officialPlayer?.name || name.trim();
         const finalQuantity = isFreeGame ? 1 : quantity;
         
         await requestRepository.createRequest({
-          playerId,
-          playerName: name.trim(),
-          whatsapp: normalizeWhatsApp(whatsapp),
+          playerId: normalizedPhone,
+          playerName: finalName,
+          whatsapp: normalizedPhone,
           requestedCards: finalQuantity,
           status: 'PENDIENTE',
           gameId: initialGameId || undefined
         });
         
-        sessionStorage.setItem('currentDemoPlayerId', playerId);
+        sessionStorage.setItem('currentDemoPlayerId', normalizedPhone);
         setRequestId(newRequestId);
         setStep('SUMMARY');
       } catch (error: unknown) {
@@ -161,7 +193,6 @@ export function RequestPage() {
     const finalQuantity = isFreeGame ? 1 : quantity;
     const message = buildWhatsAppRequestMessage(name.trim(), displayPhone, finalQuantity, requestId);
     
-    // Determinar el número de destino: organizador si existe, si no, el admin por defecto
     const rawTarget = game?.organizerWhatsApp || "573215179153";
     const cleanTarget = rawTarget.replace(/\D/g, '');
     const targetWhatsApp = cleanTarget.startsWith('57') ? cleanTarget : '57' + cleanTarget;
@@ -178,15 +209,13 @@ export function RequestPage() {
       setWhatsapp('');
       setQuantity(1);
       setRequestId('');
+      setPuestoInfo(null);
       setStep('FORM');
     }
   };
 
-  
-
   return (
     <>
-      
       <style>{`
         @keyframes bounce3d { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-25px) scale(1.05); } }
         @keyframes shadowPulse { 0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.6; } 50% { transform: translateX(-50%) scale(0.7); opacity: 0.3; } }
@@ -247,30 +276,30 @@ export function RequestPage() {
         {step === 'FORM' && (
           <div className="request-form-card">
             {game?.prizeType === 'PRODUCT' && game?.prizeImageUrl && (
-          <div style={{ 
-            marginBottom: '1.5rem', 
-            borderRadius: 'var(--radius-lg)', 
-            overflow: 'hidden', 
-            border: '2px solid rgba(252, 191, 73, 0.3)',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
-            maxWidth: '500px',
-            margin: '0 auto 1.5rem auto'
-          }}>
-            <img 
-              src={game.prizeImageUrl} 
-              alt={game.prizeName || 'Premio'} 
-              style={{ width: '100%', height: '180px', objectFit: 'cover', display: 'block' }} 
-            />
-            <div style={{ padding: '1rem', background: 'var(--color-bg-elevated)', textAlign: 'center' }}>
-              <div style={{ fontSize: '0.75rem', color: '#FCBF49', textTransform: 'uppercase', fontWeight: 700, marginBottom: '0.25rem' }}>🎁 Juega y Gana</div>
-              <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'white' }}>{game.prizeName}</div>
-              {game.prizeDescription && (
-                <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', marginTop: '0.5rem', lineHeight: 1.4 }}>{game.prizeDescription}</div>
-              )}
-            </div>
-          </div>
-        )}
-        <h1 className="request-title">Solicitar Cartones</h1>
+              <div style={{ 
+                marginBottom: '1.5rem', 
+                borderRadius: 'var(--radius-lg)', 
+                overflow: 'hidden', 
+                border: '2px solid rgba(252, 191, 73, 0.3)',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
+                maxWidth: '500px',
+                margin: '0 auto 1.5rem auto'
+              }}>
+                <img 
+                  src={game.prizeImageUrl} 
+                  alt={game.prizeName || 'Premio'} 
+                  style={{ width: '100%', height: '180px', objectFit: 'cover', display: 'block' }} 
+                />
+                <div style={{ padding: '1rem', background: 'var(--color-bg-elevated)', textAlign: 'center' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#FCBF49', textTransform: 'uppercase', fontWeight: 700, marginBottom: '0.25rem' }}>🎁 Juega y Gana</div>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'white' }}>{game.prizeName}</div>
+                  {game.prizeDescription && (
+                    <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', marginTop: '0.5rem', lineHeight: 1.4 }}>{game.prizeDescription}</div>
+                  )}
+                </div>
+              </div>
+            )}
+            <h1 className="request-title">Solicitar Cartones</h1>
             <p className="request-subtitle">Completa tus datos para generar tu solicitud</p>
             
             {game && (
@@ -281,13 +310,6 @@ export function RequestPage() {
             )}
             
             <div>
-              <Input
-                label="Nombre completo"
-                placeholder="Ej: Cristian"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                error={nameError}
-              />
               <Input
                 label="Numero de WhatsApp"
                 placeholder="Ej: 3215179153"
@@ -300,9 +322,20 @@ export function RequestPage() {
                   const normalized = normalizeWhatsApp(val);
                   if (normalized.length >= 10) {
                     try {
-                      const registeredName = await requestRepository.getRegisteredNameByWhatsApp(normalized);
-                      if (registeredName) {
-                        setName(registeredName);
+                      const player = await playerRepository.findById(normalized);
+                      if (player) {
+                        setName(player.name);
+                        if (player.cedula) setCedula(player.cedula);
+                        if (player.puestoVotacion) {
+                          setPuestoInfo({
+                            puesto: player.puestoVotacion || '',
+                            mesa: player.mesaVotacion || '',
+                            direccion: player.direccionPuesto || '',
+                            municipio: player.municipioVotacion || '',
+                            departamento: player.departamentoVotacion || '',
+                            mapsUrl: player.mapsUrl
+                          });
+                        }
                       }
                     } catch (err) {
                       console.error('Error al autocompletar:', err);
@@ -313,9 +346,10 @@ export function RequestPage() {
                   const normalized = normalizeWhatsApp(whatsapp);
                   if (normalized.length >= 10) {
                     try {
-                      const registeredName = await requestRepository.getRegisteredNameByWhatsApp(normalized);
-                      if (registeredName) {
-                        setName(registeredName);
+                      const player = await playerRepository.findById(normalized);
+                      if (player) {
+                        setName(player.name);
+                        if (player.cedula) setCedula(player.cedula);
                       }
                     } catch (err) {
                       console.error('Error al autocompletar:', err);
@@ -325,6 +359,50 @@ export function RequestPage() {
                 error={whatsappError}
                 maxLength={12}
               />
+              
+              <Input
+                label="Nombre completo"
+                placeholder="Ej: Cristian"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                error={nameError}
+              />
+
+              {game?.requireCedula && (
+                <div>
+                  <Input
+                    label="Cedula (sin puntos ni comas)"
+                    placeholder="Ej: 1098765432"
+                    value={cedula}
+                    onChange={(e) => setCedula(e.target.value)}
+                    onBlur={async () => {
+                      if (cedula.length >= 6 && !isCheckingPlace) {
+                        setIsCheckingPlace(true);
+                        const data = await consultarPuestoVotacion(cedula);
+                        if (data) {
+                          setPuestoInfo(data);
+                        } else {
+                          setPuestoInfo(null);
+                        }
+                        setIsCheckingPlace(false);
+                      }
+                    }}
+                    maxLength={15}
+                  />
+                  {isCheckingPlace && <p style={{color: '#FCBF49', fontSize: '0.8rem', marginTop: '0.5rem'}}>Consultando Registraduría...</p>}
+                  {puestoInfo && !isCheckingPlace && (
+                    <div style={{ marginTop: '0.5rem', padding: '0.75rem', background: 'rgba(42, 157, 143, 0.1)', borderRadius: 'var(--radius-md)', border: '1px solid rgba(42, 157, 143, 0.3)' }}>
+                      <p style={{ fontSize: '0.85rem', color: '#2A9D8F', fontWeight: 600, margin: 0 }}>
+                        ✅ Puesto: {puestoInfo.puesto}
+                      </p>
+                      <p style={{ fontSize: '0.8rem', color: '#d4d4e8', margin: '0.25rem 0 0 0' }}>
+                        Mesa: {puestoInfo.mesa} - {puestoInfo.municipio}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {isFreeGame ? (
                 <div style={{ marginBottom: '1rem', padding: '1rem', background: 'rgba(42, 157, 143, 0.1)', border: '1px solid rgba(42, 157, 143, 0.3)', borderRadius: 'var(--radius-lg)' }}>
                   <p style={{ fontSize: '0.875rem', color: '#2A9D8F', fontWeight: 600, margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>

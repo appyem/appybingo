@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button } from '../components/ui/Button';
-import { gameRepository } from '../repositories';
+import { gameRepository, organizerRepository } from '../repositories';
 import type { Game } from '@bingo-types/index';
 
 // Hook personalizado para el contador regresivo
@@ -195,7 +195,8 @@ export function HomePage() {
     sponsorName: '',
     scheduledDate: '',
     requesterName: '',
-    requesterWhatsApp: ''
+    requesterWhatsApp: '',
+    requireCedula: false
   });
 
   useEffect(() => {
@@ -245,17 +246,30 @@ export function HomePage() {
     return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(value);
   };
 
-    const handleOrganizeSubmit = async (e: React.FormEvent) => {
+            const handleOrganizeSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
     
     try {
-      // Construir los datos del juego exactamente como lo hace el Admin
+      // 1. Normalizar el WhatsApp del organizador
+      const cleanNumber = orgForm.requesterWhatsApp.replace(/\D/g, '');
+      const organizerId = cleanNumber.startsWith('57') ? cleanNumber : '57' + cleanNumber;
+
+      // 2. Registrar/Actualizar al Organizador en la base de datos
+      await organizerRepository.register({
+        id: organizerId,
+        name: orgForm.requesterName.trim(),
+        whatsapp: organizerId,
+        createdAt: Date.now()
+      });
+
+      // 3. Construir los datos del juego vinculados al organizador
       const gameData: Omit<Game, 'id' | 'createdAt' | 'updatedAt'> = {
         name: orgForm.eventName.trim(),
         variant: 'BINGO_75',
-        state: 'DRAFT', // Se crea en borrador para que el admin lo revise y lo abra
+        state: 'DRAFT',
         createdBy: orgForm.requesterName.trim() || 'Solicitante',
+        organizerId: organizerId, // <-- VINCULACIÓN CLAVE
         pricePerCard: Number(orgForm.pricePerCard) || 0,
         prizeType: orgForm.prizeType,
         ...(orgForm.prizeType === 'CASH' ? { prizeValue: Number(orgForm.prizeValue) || 0 } : {}),
@@ -265,31 +279,38 @@ export function HomePage() {
         } : {}),
         ...(orgForm.scheduledDate ? { scheduledAt: new Date(orgForm.scheduledDate).getTime() } : {}),
         sponsorName: orgForm.sponsorName.trim() || 'AppyBingo',
-        ...(orgForm.requesterWhatsApp.trim() ? { 
-    organizerWhatsApp: (() => {
-      const cleanNumber = orgForm.requesterWhatsApp.replace(/\D/g, '');
-      return cleanNumber.startsWith('57') ? cleanNumber : '57' + cleanNumber;
-    })()
-  } : {})
+        organizerWhatsApp: organizerId,
+        requireCedula: orgForm.requireCedula
       };
 
-      // Crear el juego automáticamente en la base de datos
+      // 4. Crear el juego
       await gameRepository.createGame(gameData);
       
-      // Notificación opcional a tu WhatsApp para que sepas que hay uno nuevo para activar
-      const adminWhatsApp = "573215179153"; // ⚠️ Reemplaza con tu número real
+      // Notificación a tu WhatsApp admin
+      const adminWhatsApp = "573215179153"; 
       const message = `¡Nueva solicitud de Bingo creada automáticamente!\n\n📌 *Evento:* ${orgForm.eventName}\n💰 *Valor cartón:* ${formatCurrency(Number(orgForm.pricePerCard))}\n🕒 *Fecha/Hora:* ${orgForm.scheduledDate ? new Date(orgForm.scheduledDate).toLocaleString('es-CO') : 'Sin programar'}\n👤 *Solicitante:* ${orgForm.requesterName}\n📱 *WhatsApp:* ${orgForm.requesterWhatsApp}\n\nEl juego ya está en estado DRAFT en tu panel.`;
       
       // Limpiar formulario y cerrar modal
       setOrgForm({
         eventName: '', pricePerCard: '', prizeType: 'CASH',
         prizeValue: '', prizeName: '', prizeDescription: '',
-        sponsorName: '', scheduledDate: '', requesterName: '', requesterWhatsApp: ''
+        sponsorName: '', scheduledDate: '', requesterName: '', requesterWhatsApp: '',
+        requireCedula: false // <-- Agregado para cumplir con el tipo
       });
       setShowOrganizeModal(false);
       
-      // Abrir WhatsApp en nueva pestaña para notificarte
-      window.open(`https://api.whatsapp.com/send?phone=${adminWhatsApp}&text=${encodeURIComponent(message)}`, '_blank');
+            // Usamos location.href para asegurar compatibilidad y evitar el error de window.open
+      const whatsappUrl = `https://api.whatsapp.com/send?phone=${adminWhatsApp}&text=${encodeURIComponent(message)}`;
+      
+      // Intentamos abrir en nueva pestaña, si falla usamos la misma ventana
+      try {
+        const newWindow = window.open(whatsappUrl, '_blank');
+        if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
+          window.location.href = whatsappUrl;
+        }
+            } catch {
+        window.location.href = whatsappUrl;
+      }
       
       alert('¡Juego creado exitosamente! Un administrador lo revisará y activará pronto.');
     } catch (error: unknown) {
@@ -469,11 +490,7 @@ export function HomePage() {
             </p>
             <button
               type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setShowOrganizeModal(true);
-              }}
+              onClick={() => setShowOrganizeModal(true)}
               className="cta-button-premium"
               style={{
                 background: 'linear-gradient(135deg, #FCBF49 0%, #F77F00 100%)',
@@ -697,6 +714,20 @@ export function HomePage() {
                     placeholder="Tu número de WhatsApp (Ej: 3001234567)"
                   />
                 </div>
+              </div>
+
+              {/* --- Checkbox para solicitar cédula --- */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '1rem', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', marginBottom: '1rem' }}>
+                <input 
+                  type="checkbox" 
+                  id="reqCedula"
+                  checked={orgForm.requireCedula}
+                  onChange={(e) => setOrgForm({...orgForm, requireCedula: e.target.checked})}
+                  style={{ width: '20px', height: '20px', accentColor: '#FCBF49', cursor: 'pointer' }}
+                />
+                <label htmlFor="reqCedula" style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.9rem', cursor: 'pointer', userSelect: 'none' }}>
+                  🆔 Solicitar número de cédula a los jugadores
+                </label>
               </div>
 
               <button
