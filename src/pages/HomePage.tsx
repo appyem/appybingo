@@ -185,7 +185,7 @@ export function HomePage() {
   const [loading, setLoading] = useState(true);
   const [showOrganizeModal, setShowOrganizeModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-    const [orgForm, setOrgForm] = useState({
+  const [orgForm, setOrgForm] = useState({
     eventName: '',
     pricePerCard: '',
     prizeType: 'CASH' as 'CASH' | 'PRODUCT',
@@ -196,9 +196,64 @@ export function HomePage() {
     scheduledDate: '',
     requesterName: '',
     requesterWhatsApp: '',
-        requireCedula: false,
-    isPrivate: false // <-- NUEVO CAMPO
+    requireCedula: false,
+    isPrivate: false,
+    selectedPlan: 'INDIVIDUAL' as 'INDIVIDUAL' | 'PROMO_2X1' | 'MONTHLY' | 'QUARTERLY' | 'YEARLY'
   });
+
+  // Definición de planes de precios
+  const pricingPlans = [
+    { 
+      id: 'INDIVIDUAL' as const, 
+      name: 'Juego Individual', 
+      price: 7000, 
+      description: '1 bingo por $7.000 COP',
+      icon: '🎲',
+      color: '#2A9D8F'
+    },
+    { 
+      id: 'PROMO_2X1' as const, 
+      name: 'Promoción 2x1', 
+      price: 14000, 
+      description: '3 bingos por $14.000 COP (ahorras $7.000)',
+      icon: '🎁',
+      color: '#F77F00',
+      badge: 'MÁS POPULAR'
+    },
+    { 
+      id: 'MONTHLY' as const, 
+      name: 'Plan Mensual', 
+      price: 200000, 
+      description: 'Bingos ilimitados + Base de datos',
+      icon: '⭐',
+      color: '#E63946',
+      premium: true
+    },
+    { 
+      id: 'QUARTERLY' as const, 
+      name: 'Plan Trimestral', 
+      price: 400000, 
+      description: 'Bingos ilimitados + Base de datos (3 meses)',
+      icon: '💎',
+      color: '#9B5DE5',
+      premium: true,
+      badge: 'AHORRA $200K'
+    },
+    { 
+      id: 'YEARLY' as const, 
+      name: 'Plan Anual', 
+      price: 800000, 
+      description: 'Bingos ilimitados + Base de datos (12 meses)',
+      icon: '👑',
+      color: '#FCBF49',
+      premium: true,
+      badge: 'MEJOR VALOR'
+    }
+  ];
+
+  const formatPlanPrice = (value: number) => {
+    return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(value);
+  };
 
     // Lista de países con sus códigos, banderas y valores mínimos por moneda (orden alfabético)
   const countries = [
@@ -314,8 +369,9 @@ export function HomePage() {
       await gameRepository.createGame(gameData);
       
       // Notificación a tu WhatsApp admin
-      const adminWhatsApp = "573215179153"; 
-      const message = `¡Nueva solicitud de Bingo creada automáticamente!\n\n📌 *Evento:* ${orgForm.eventName}\n💰 *Valor cartón:* ${formatCurrency(Number(orgForm.pricePerCard))}\n🕒 *Fecha/Hora:* ${orgForm.scheduledDate ? new Date(orgForm.scheduledDate).toLocaleString('es-CO') : 'Sin programar'}\n👤 *Solicitante:* ${orgForm.requesterName}\n📱 *WhatsApp:* +${selectedCountry.code} ${orgForm.requesterWhatsApp}\n🌍 *País:* ${selectedCountry.name}\n🔒 *Privado:* ${orgForm.isPrivate ? 'Sí' : 'No'}\n\nEl juego ya está en estado DRAFT en tu panel.`;
+            const adminWhatsApp = "573215179153"; 
+      const selectedPlanInfo = pricingPlans.find(p => p.id === orgForm.selectedPlan);
+      const message = `¡Nueva solicitud de Bingo creada automáticamente!\n\n📌 *Evento:* ${orgForm.eventName}\n🎯 *Plan seleccionado:* ${selectedPlanInfo?.name || 'Individual'} (${formatPlanPrice(selectedPlanInfo?.price || 7000)})\n💰 *Valor cartón:* ${formatCurrency(Number(orgForm.pricePerCard))}\n🕒 *Fecha/Hora:* ${orgForm.scheduledDate ? new Date(orgForm.scheduledDate).toLocaleString('es-CO') : 'Sin programar'}\n👤 *Solicitante:* ${orgForm.requesterName}\n📱 *WhatsApp:* +${selectedCountry.code} ${orgForm.requesterWhatsApp}\n🌍 *País:* ${selectedCountry.name}\n🔒 *Privado:* ${orgForm.isPrivate ? 'Sí' : 'No'}\n\nEl juego ya está en estado DRAFT en tu panel.`;
       
       // Limpiar formulario y cerrar modal
       setOrgForm({
@@ -323,7 +379,8 @@ export function HomePage() {
         prizeValue: '', prizeName: '', prizeDescription: '',
         sponsorName: '', scheduledDate: '', requesterName: '', requesterWhatsApp: '',
         requireCedula: false,
-        isPrivate: false
+        isPrivate: false,
+        selectedPlan: 'INDIVIDUAL'
       });
       setSelectedCountry(countries.find(c => c.default) || countries[0]);
       setShowOrganizeModal(false);
@@ -633,7 +690,107 @@ export function HomePage() {
               Completa los datos y te contactaremos por WhatsApp para coordinar tu evento.
             </p>
 
-            <form onSubmit={handleOrganizeSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                        <form onSubmit={handleOrganizeSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              {/* SELECTOR DE PLANES */}
+              <div>
+                <label className="form-label" style={{ color: '#FCBF49', fontWeight: 700, fontSize: '1rem', marginBottom: '0.75rem', display: 'block' }}>
+                  🎯 Selecciona tu Plan *
+                </label>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                  {pricingPlans.map((plan) => (
+                    <label 
+                      key={plan.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.875rem',
+                        padding: '1rem',
+                        background: orgForm.selectedPlan === plan.id 
+                          ? `linear-gradient(135deg, ${plan.color}22 0%, ${plan.color}11 100%)`
+                          : 'rgba(255, 255, 255, 0.03)',
+                        border: orgForm.selectedPlan === plan.id 
+                          ? `2px solid ${plan.color}`
+                          : '1px solid rgba(255, 255, 255, 0.1)',
+                        borderRadius: '12px',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s ease',
+                        position: 'relative',
+                        overflow: 'hidden'
+                      }}
+                      onMouseEnter={(e) => {
+                        if (orgForm.selectedPlan !== plan.id) {
+                          e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
+                          e.currentTarget.style.borderColor = plan.color + '66';
+                        }
+                      }}
+                      onMouseLeave={(e) => {
+                        if (orgForm.selectedPlan !== plan.id) {
+                          e.currentTarget.style.background = 'rgba(255, 255, 255, 0.03)';
+                          e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)';
+                        }
+                      }}
+                    >
+                      <input 
+                        type="radio" 
+                        name="selectedPlan"
+                        value={plan.id}
+                        checked={orgForm.selectedPlan === plan.id}
+                        onChange={() => setOrgForm({...orgForm, selectedPlan: plan.id})}
+                        style={{ width: '20px', height: '20px', accentColor: plan.color, cursor: 'pointer' }}
+                      />
+                      <div style={{ fontSize: '1.75rem', flexShrink: 0 }}>{plan.icon}</div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                          <span style={{ color: 'white', fontWeight: 700, fontSize: '0.95rem' }}>{plan.name}</span>
+                          {plan.badge && (
+                            <span style={{
+                              padding: '0.125rem 0.5rem',
+                              background: plan.color,
+                              color: plan.id === 'YEARLY' ? '#0A1628' : 'white',
+                              fontSize: '0.65rem',
+                              fontWeight: 800,
+                              borderRadius: '9999px',
+                              textTransform: 'uppercase',
+                              letterSpacing: '0.05em'
+                            }}>
+                              {plan.badge}
+                            </span>
+                          )}
+                          {plan.premium && (
+                            <span style={{
+                              padding: '0.125rem 0.5rem',
+                              background: 'rgba(252, 191, 73, 0.2)',
+                              color: '#FCBF49',
+                              fontSize: '0.65rem',
+                              fontWeight: 700,
+                              borderRadius: '9999px',
+                              border: '1px solid #FCBF49'
+                            }}>
+                              PREMIUM
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.8rem', marginTop: '0.25rem' }}>
+                          {plan.description}
+                        </div>
+                      </div>
+                      <div style={{ 
+                        color: plan.color, 
+                        fontWeight: 900, 
+                        fontSize: '1.125rem',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
+                      }}>
+                        {formatPlanPrice(plan.price)}
+                      </div>
+                    </label>
+                  ))}
+                </div>
+                <p style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.5)', marginTop: '0.75rem', textAlign: 'center' }}>
+                  ℹ️ Los planes premium incluyen acceso a base de datos de personas registradas sin repetir
+                </p>
+              </div>
+
               <div>
                 <label className="form-label">Nombre del Evento o Juego *</label>
                 <input 
@@ -801,6 +958,31 @@ export function HomePage() {
                 <label htmlFor="isPrivateGame" style={{ color: '#FCBF49', fontSize: '0.9rem', cursor: 'pointer', userSelect: 'none', fontWeight: 600 }}>
                   🔒 Marcar como Juego Privado (Solo accesible por mi enlace directo)
                 </label>
+              </div>
+
+                           {/* RESUMEN DEL PLAN SELECCIONADO */}
+              <div style={{
+                padding: '1rem',
+                background: 'linear-gradient(135deg, rgba(252, 191, 73, 0.1) 0%, rgba(247, 127, 0, 0.1) 100%)',
+                border: '2px solid rgba(252, 191, 73, 0.4)',
+                borderRadius: '12px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '0.5rem'
+              }}>
+                <div>
+                  <div style={{ fontSize: '0.75rem', color: '#FCBF49', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    Plan seleccionado
+                  </div>
+                  <div style={{ fontSize: '1rem', color: 'white', fontWeight: 700, marginTop: '0.25rem' }}>
+                    {pricingPlans.find(p => p.id === orgForm.selectedPlan)?.icon} {pricingPlans.find(p => p.id === orgForm.selectedPlan)?.name}
+                  </div>
+                </div>
+                <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#FCBF49' }}>
+                  {formatPlanPrice(pricingPlans.find(p => p.id === orgForm.selectedPlan)?.price || 7000)}
+                </div>
               </div>
 
               <button
