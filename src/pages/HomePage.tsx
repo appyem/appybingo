@@ -1098,29 +1098,32 @@ function GameCard({ game, isActive, formatCurrency }: { game: Game; isActive: bo
           </Button>
         )}
       
-        <button
-          onClick={handleShare}
-          style={{
-            marginTop: '0.5rem',
-            padding: '0.75rem',
-            background: 'transparent',
-            color: 'var(--color-text-secondary)',
-            border: '1px solid var(--color-border)',
-            borderRadius: 'var(--radius-md)',
-            cursor: 'pointer',
-            fontSize: '0.875rem',
-            fontWeight: 600,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.5rem',
-            transition: 'all 0.2s'
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--color-bg-elevated)'; e.currentTarget.style.color = 'white'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--color-text-secondary)'; }}
-        >
-          🔗 Compartir partida
-        </button>
+                {/* Ocultar botón de compartir si el juego es privado */}
+        {!game.isPrivate && (
+          <button
+            onClick={handleShare}
+            style={{
+              marginTop: '0.5rem',
+              padding: '0.75rem',
+              background: 'transparent',
+              color: 'var(--color-text-secondary)',
+              border: '1px solid var(--color-border)',
+              borderRadius: 'var(--radius-md)',
+              cursor: 'pointer',
+              fontSize: '0.875rem',
+              fontWeight: 600,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.5rem',
+              transition: 'all 0.2s'
+            }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--color-bg-elevated)'; e.currentTarget.style.color = 'white'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--color-text-secondary)'; }}
+          >
+            🔗 Compartir partida
+          </button>
+        )}
       </div>
     </div>
   );

@@ -214,6 +214,16 @@ export function OrganizerRequestsPage() {
     await loadData();
   };
 
+    // Función para copiar el enlace de acceso al juego
+  const handleCopyGameLink = () => {
+    const url = `${window.location.origin}/#/solicitar/${gameId}`;
+    navigator.clipboard.writeText(url).then(() => {
+      alert('✅ Enlace de acceso copiado al portapapeles. ¡Compártelo con tus invitados!');
+    }).catch(() => {
+      alert('No se pudo copiar el enlace automáticamente.');
+    });
+  };
+
   if (loading) {
     return <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-secondary)' }}>Cargando panel del organizador...</div>;
   }
@@ -236,17 +246,35 @@ export function OrganizerRequestsPage() {
         ← Volver al Inicio
       </Button>
 
-      <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+            <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
         <h1 style={{ fontSize: '1.875rem', fontWeight: 700, color: 'white', marginBottom: '0.5rem' }}>Panel del Organizador</h1>
-        <p style={{ color: 'var(--color-text-secondary)' }}>Juego: <strong style={{ color: 'var(--color-primary)' }}>{game.name}</strong></p>
+        <p style={{ color: 'var(--color-text-secondary)', marginBottom: '1.5rem' }}>Juego: <strong style={{ color: 'var(--color-primary)' }}>{game.name}</strong></p>
         
+        {/* Botón para Copiar Enlace de Acceso */}
+        <Button 
+          variant="secondary" 
+          size="lg" 
+          onClick={handleCopyGameLink}
+          style={{ 
+            width: '100%', 
+            maxWidth: '400px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '0.5rem',
+            margin: '0 auto 1rem auto',
+            border: '1px solid var(--color-border)'
+          }}
+        >
+          <Copy size={20} /> Copiar enlace de acceso para invitados
+        </Button>
+
         {/* Botón de Descarga de Excel */}
         <Button 
           variant="primary" 
           size="lg" 
           onClick={handleDownloadDatabase}
           style={{ 
-            marginTop: '1rem',
             width: '100%', 
             maxWidth: '400px',
             background: 'linear-gradient(135deg, #25D366 0%, #128C7E 100%)',
@@ -254,7 +282,7 @@ export function OrganizerRequestsPage() {
             alignItems: 'center',
             justifyContent: 'center',
             gap: '0.5rem',
-            margin: '1rem auto 0 auto'
+            margin: '0 auto'
           }}
         >
           <Download size={20} /> Descargar Base de Datos (Excel)
