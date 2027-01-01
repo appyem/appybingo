@@ -273,18 +273,19 @@ export function HomePage() {
     e.preventDefault();
     setIsSubmitting(true);
     
-    try {
+        try {
             // 1. Normalizar el WhatsApp del organizador usando el código de país seleccionado
       const cleanNumber = orgForm.requesterWhatsApp.replace(/\D/g, '');
-      const organizerId = cleanNumber.startsWith(selectedCountry.code) 
+            const organizerId = cleanNumber.startsWith(selectedCountry.code) 
         ? cleanNumber 
         : selectedCountry.code + cleanNumber;
 
-             // 2. Registrar/Actualizar al Organizador en la base de datos
+      // 2. Registrar/Actualizar al Organizador en la base de datos
       await organizerRepository.register({
         id: organizerId,
         name: orgForm.requesterName.trim(),
         whatsapp: organizerId,
+        // eslint-disable-next-line react-hooks/purity
         createdAt: Date.now()
       });
 
@@ -309,9 +310,37 @@ export function HomePage() {
         isPrivate: orgForm.isPrivate // <-- NUEVO CAMPO
       };
 
-            // 4. Crear el juego
+                // 4. Crear el juego
       await gameRepository.createGame(gameData);
       
+      // Notificación a tu WhatsApp admin
+      const adminWhatsApp = "573215179153"; 
+      const message = `¡Nueva solicitud de Bingo creada automáticamente!\n\n📌 *Evento:* ${orgForm.eventName}\n💰 *Valor cartón:* ${formatCurrency(Number(orgForm.pricePerCard))}\n🕒 *Fecha/Hora:* ${orgForm.scheduledDate ? new Date(orgForm.scheduledDate).toLocaleString('es-CO') : 'Sin programar'}\n👤 *Solicitante:* ${orgForm.requesterName}\n📱 *WhatsApp:* +${selectedCountry.code} ${orgForm.requesterWhatsApp}\n🌍 *País:* ${selectedCountry.name}\n🔒 *Privado:* ${orgForm.isPrivate ? 'Sí' : 'No'}\n\nEl juego ya está en estado DRAFT en tu panel.`;
+      
+      // Limpiar formulario y cerrar modal
+      setOrgForm({
+        eventName: '', pricePerCard: '', prizeType: 'CASH',
+        prizeValue: '', prizeName: '', prizeDescription: '',
+        sponsorName: '', scheduledDate: '', requesterName: '', requesterWhatsApp: '',
+        requireCedula: false,
+        isPrivate: false
+      });
+      setSelectedCountry(countries.find(c => c.default) || countries[0]);
+      setShowOrganizeModal(false);
+      
+      // Abrir WhatsApp con la notificación
+      const whatsappUrl = `https://api.whatsapp.com/send?phone=${adminWhatsApp}&text=${encodeURIComponent(message)}`;
+      
+      try {
+        const newWindow = window.open(whatsappUrl, '_blank');
+        if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
+          window.location.assign(whatsappUrl);
+        }
+      } catch {
+        window.location.assign(whatsappUrl);
+      }
+      
+      alert('¡Juego creado exitosamente! Un administrador lo revisará y activará pronto.');
       
     } catch (error: unknown) {
       const err = error as { message?: string };
