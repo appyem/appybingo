@@ -47,9 +47,12 @@ export function countTotalRequestedCards(requests: CardRequest[]): number {
 }
 
 export function buildAdminWhatsAppLink(whatsapp: string, message: string): string {
+  // Normalizar el número eliminando cualquier carácter no numérico
   const normalizedPhone = whatsapp.replace(/\D/g, '');
-  const phone = normalizedPhone.startsWith('57') ? normalizedPhone : '57' + normalizedPhone;
-  return "whatsapp://send?phone=" + phone + "&text=" + encodeURIComponent(message);
+  
+  // Usar directamente el número normalizado (ya viene con código de país correcto desde su origen)
+  // No forzar prefijo "57" para permitir números internacionales
+  return "whatsapp://send?phone=" + normalizedPhone + "&text=" + encodeURIComponent(message);
 }
 
 export function formatDate(timestamp: number): string {

@@ -105,8 +105,30 @@ export function RequestPage() {
   const [requestId, setRequestId] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   
-  const [puestoInfo, setPuestoInfo] = useState<PuestoVotacionData | null>(null);
+    const [puestoInfo, setPuestoInfo] = useState<PuestoVotacionData | null>(null);
   const [isCheckingPlace, setIsCheckingPlace] = useState(false);
+
+  // Lista de países con sus códigos y banderas
+  const countries = [
+    { code: '57', name: 'Colombia', flag: '🇨🇴', default: true },
+    { code: '54', name: 'Argentina', flag: '🇦🇷' },
+    { code: '591', name: 'Bolivia', flag: '🇧🇴' },
+    { code: '55', name: 'Brasil', flag: '🇧🇷' },
+    { code: '1', name: 'Canadá', flag: '🇨🇦' },
+    { code: '56', name: 'Chile', flag: '🇨🇱' },
+    { code: '593', name: 'Ecuador', flag: '🇪🇨' },
+    { code: '34', name: 'España', flag: '🇪🇸' },
+    { code: '1', name: 'Estados Unidos', flag: '🇺🇸' },
+    { code: '52', name: 'México', flag: '🇲🇽' },
+    { code: '507', name: 'Panamá', flag: '🇵🇦' },
+    { code: '595', name: 'Paraguay', flag: '🇵🇾' },
+    { code: '51', name: 'Perú', flag: '🇵🇪' },
+    { code: '44', name: 'Reino Unido', flag: '🇬🇧' },
+    { code: '598', name: 'Uruguay', flag: '🇺🇾' },
+    { code: '58', name: 'Venezuela', flag: '🇻🇪' },
+  ].sort((a, b) => a.name.localeCompare(b.name));
+
+  const [selectedCountry, setSelectedCountry] = useState(countries.find(c => c.default) || countries[0]);
 
   const isFreeGame = game?.pricePerCard === 0;
 
@@ -124,9 +146,9 @@ export function RequestPage() {
     } else {
       setNameError('');
     }
-    const normalizedPhone = normalizeWhatsApp(whatsapp);
-    if (!isValidWhatsApp(normalizedPhone)) {
-      setWhatsappError('Ingresa un numero de WhatsApp colombiano valido (ej: 3215179153)');
+        const normalizedPhone = normalizeWhatsApp(whatsapp, selectedCountry.code);
+    if (!isValidWhatsApp(normalizedPhone, selectedCountry.code)) {
+      setWhatsappError(`Ingresa un numero de WhatsApp valido para ${selectedCountry.name} (codigo +${selectedCountry.code})`);
       isValid = false;
     } else {
       setWhatsappError('');
@@ -138,7 +160,7 @@ export function RequestPage() {
     if (validateForm() && !isSubmitting) {
       setIsSubmitting(true);
       try {
-        const normalizedPhone = normalizeWhatsApp(whatsapp);
+        const normalizedPhone = normalizeWhatsApp(whatsapp, selectedCountry.code);
         const newRequestId = 'APPY-' + Math.random().toString(36).substring(2, 8).toUpperCase();
         
         await playerRepository.save({
@@ -187,15 +209,14 @@ export function RequestPage() {
     }
   };
 
-  const handleOpenWhatsApp = () => {
-    const normalizedPhone = normalizeWhatsApp(whatsapp);
-    const displayPhone = formatWhatsAppDisplay(normalizedPhone);
+    const handleOpenWhatsApp = () => {
+    const normalizedPhone = normalizeWhatsApp(whatsapp, selectedCountry.code);
+    const displayPhone = formatWhatsAppDisplay(normalizedPhone, selectedCountry.code);
     const finalQuantity = isFreeGame ? 1 : quantity;
     const message = buildWhatsAppRequestMessage(name.trim(), displayPhone, finalQuantity, requestId);
     
-    const rawTarget = game?.organizerWhatsApp || "573215179153";
-    const cleanTarget = rawTarget.replace(/\D/g, '');
-    const targetWhatsApp = cleanTarget.startsWith('57') ? cleanTarget : '57' + cleanTarget;
+    // El organizador ya tiene su número normalizado con el código de país correcto desde la creación del juego
+    const targetWhatsApp = game?.organizerWhatsApp || "573215179153";
     
     const deepLink = `https://api.whatsapp.com/send?phone=${targetWhatsApp}&text=${encodeURIComponent(message)}`;
     window.location.href = deepLink;
@@ -310,55 +331,105 @@ export function RequestPage() {
             )}
             
             <div>
-              <Input
-                label="Numero de WhatsApp"
-                placeholder="Ej: 3215179153"
-                value={whatsapp}
-                onChange={async (e) => {
-                  const val = e.target.value;
-                  setWhatsapp(val);
-                  setWhatsappError('');
-                  
-                  const normalized = normalizeWhatsApp(val);
-                  if (normalized.length >= 10) {
-                    try {
-                      const player = await playerRepository.findById(normalized);
-                      if (player) {
-                        setName(player.name);
-                        if (player.cedula) setCedula(player.cedula);
-                        if (player.puestoVotacion) {
-                          setPuestoInfo({
-                            puesto: player.puestoVotacion || '',
-                            mesa: player.mesaVotacion || '',
-                            direccion: player.direccionPuesto || '',
-                            municipio: player.municipioVotacion || '',
-                            departamento: player.departamentoVotacion || '',
-                            mapsUrl: player.mapsUrl
-                          });
+                            <div>
+                <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 500, color: '#d4d4e8', marginBottom: '0.5rem' }}>
+                  Número de WhatsApp
+                </label>
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <select 
+                    value={`${selectedCountry.code}-${selectedCountry.name}`}
+                    onChange={(e) => {
+                      const [code, name] = e.target.value.split('-');
+                      const country = countries.find(c => c.code === code && c.name === name);
+                      if (country) setSelectedCountry(country);
+                    }}
+                    style={{
+                      padding: '0.75rem 0.5rem',
+                      background: 'rgba(255, 255, 255, 0.05)',
+                      border: '1px solid rgba(255, 255, 255, 0.1)',
+                      borderRadius: '8px',
+                      color: 'white',
+                      fontSize: '0.85rem',
+                      outline: 'none',
+                      cursor: 'pointer',
+                      minWidth: '150px'
+                    }}
+                  >
+                    {countries.map((country) => (
+                      <option 
+                        key={`${country.code}-${country.name}`} 
+                        value={`${country.code}-${country.name}`} 
+                        style={{ background: '#1a1a24' }}
+                      >
+                        {country.flag} +{country.code} {country.name}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="tel"
+                    placeholder="3001234567"
+                    value={whatsapp}
+                    onChange={async (e) => {
+                      const val = e.target.value;
+                      setWhatsapp(val);
+                      setWhatsappError('');
+                      
+                      const normalized = normalizeWhatsApp(val, selectedCountry.code);
+                      if (normalized.length >= 10) {
+                        try {
+                          const player = await playerRepository.findById(normalized);
+                          if (player) {
+                            setName(player.name);
+                            if (player.cedula) setCedula(player.cedula);
+                            if (player.puestoVotacion) {
+                              setPuestoInfo({
+                                puesto: player.puestoVotacion || '',
+                                mesa: player.mesaVotacion || '',
+                                direccion: player.direccionPuesto || '',
+                                municipio: player.municipioVotacion || '',
+                                departamento: player.departamentoVotacion || '',
+                                mapsUrl: player.mapsUrl
+                              });
+                            }
+                          }
+                        } catch (err) {
+                          console.error('Error al autocompletar:', err);
                         }
                       }
-                    } catch (err) {
-                      console.error('Error al autocompletar:', err);
-                    }
-                  }
-                }}
-                onBlur={async () => {
-                  const normalized = normalizeWhatsApp(whatsapp);
-                  if (normalized.length >= 10) {
-                    try {
-                      const player = await playerRepository.findById(normalized);
-                      if (player) {
-                        setName(player.name);
-                        if (player.cedula) setCedula(player.cedula);
+                    }}
+                    onBlur={async () => {
+                      const normalized = normalizeWhatsApp(whatsapp, selectedCountry.code);
+                      if (normalized.length >= 10) {
+                        try {
+                          const player = await playerRepository.findById(normalized);
+                          if (player) {
+                            setName(player.name);
+                            if (player.cedula) setCedula(player.cedula);
+                          }
+                        } catch (err) {
+                          console.error('Error al autocompletar:', err);
+                        }
                       }
-                    } catch (err) {
-                      console.error('Error al autocompletar:', err);
-                    }
-                  }
-                }}
-                error={whatsappError}
-                maxLength={12}
-              />
+                    }}
+                    maxLength={15}
+                    style={{
+                      flex: 1,
+                      padding: '0.75rem 1rem',
+                      background: 'rgba(255, 255, 255, 0.05)',
+                      border: whatsappError ? '1px solid var(--color-error)' : '1px solid rgba(255, 255, 255, 0.1)',
+                      borderRadius: '8px',
+                      color: 'white',
+                      fontSize: '0.875rem',
+                      outline: 'none'
+                    }}
+                  />
+                </div>
+                {whatsappError && (
+                  <p style={{ color: 'var(--color-error)', fontSize: '0.75rem', marginTop: '0.25rem' }}>
+                    {whatsappError}
+                  </p>
+                )}
+              </div>
               
               <Input
                 label="Nombre completo"
