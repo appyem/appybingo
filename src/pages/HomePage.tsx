@@ -200,24 +200,24 @@ export function HomePage() {
     isPrivate: false // <-- NUEVO CAMPO
   });
 
-  // Lista de países con sus códigos y banderas (orden alfabético)
+    // Lista de países con sus códigos, banderas y valores mínimos por moneda (orden alfabético)
   const countries = [
-    { code: '57', name: 'Colombia', flag: '🇨🇴', default: true },
-    { code: '54', name: 'Argentina', flag: '🇦🇷' },
-    { code: '591', name: 'Bolivia', flag: '🇧🇴' },
-    { code: '55', name: 'Brasil', flag: '🇧🇷' },
-    { code: '1', name: 'Canadá', flag: '🇨🇦' },
-    { code: '56', name: 'Chile', flag: '🇨🇱' },
-    { code: '593', name: 'Ecuador', flag: '🇪🇨' },
-    { code: '34', name: 'España', flag: '🇪🇸' },
-    { code: '1', name: 'Estados Unidos', flag: '🇺🇸' },
-    { code: '52', name: 'México', flag: '🇲🇽' },
-    { code: '507', name: 'Panamá', flag: '🇵🇦' },
-    { code: '595', name: 'Paraguay', flag: '🇵🇾' },
-    { code: '51', name: 'Perú', flag: '🇵🇪' },
-    { code: '44', name: 'Reino Unido', flag: '🇬🇧' },
-    { code: '598', name: 'Uruguay', flag: '🇺🇾' },
-    { code: '58', name: 'Venezuela', flag: '🇻🇪' },
+    { code: '54', name: 'Argentina', flag: '🇦🇷', minPrize: 5000, minCard: 100, examplePrize: '50000', exampleCard: '500' },
+    { code: '591', name: 'Bolivia', flag: '🇧🇴', minPrize: 50, minCard: 5, examplePrize: '500', exampleCard: '10' },
+    { code: '55', name: 'Brasil', flag: '🇧🇷', minPrize: 50, minCard: 5, examplePrize: '500', exampleCard: '10' },
+    { code: '1', name: 'Canadá', flag: '🇨🇦', minPrize: 5, minCard: 1, examplePrize: '100', exampleCard: '2' },
+    { code: '56', name: 'Chile', flag: '🇨🇱', minPrize: 5000, minCard: 500, examplePrize: '50000', exampleCard: '1000' },
+    { code: '57', name: 'Colombia', flag: '🇨🇴', minPrize: 10000, minCard: 1000, examplePrize: '500000', exampleCard: '5000', default: true },
+    { code: '593', name: 'Ecuador', flag: '🇪🇨', minPrize: 5, minCard: 1, examplePrize: '100', exampleCard: '2' },
+    { code: '34', name: 'España', flag: '🇪🇸', minPrize: 5, minCard: 1, examplePrize: '100', exampleCard: '2' },
+    { code: '1', name: 'Estados Unidos', flag: '🇺🇸', minPrize: 5, minCard: 1, examplePrize: '100', exampleCard: '2' },
+    { code: '52', name: 'México', flag: '🇲🇽', minPrize: 100, minCard: 10, examplePrize: '1000', exampleCard: '20' },
+    { code: '507', name: 'Panamá', flag: '🇵🇦', minPrize: 5, minCard: 1, examplePrize: '100', exampleCard: '2' },
+    { code: '595', name: 'Paraguay', flag: '🇵🇾', minPrize: 50000, minCard: 5000, examplePrize: '500000', exampleCard: '10000' },
+    { code: '51', name: 'Perú', flag: '🇵🇪', minPrize: 20, minCard: 2, examplePrize: '200', exampleCard: '5' },
+    { code: '44', name: 'Reino Unido', flag: '🇬🇧', minPrize: 5, minCard: 1, examplePrize: '100', exampleCard: '2' },
+    { code: '598', name: 'Uruguay', flag: '🇺🇾', minPrize: 200, minCard: 20, examplePrize: '2000', exampleCard: '50' },
+    { code: '58', name: 'Venezuela', flag: '🇻🇪', minPrize: 5, minCard: 1, examplePrize: '100', exampleCard: '2' },
   ].sort((a, b) => a.name.localeCompare(b.name));
 
   const [selectedCountry, setSelectedCountry] = useState(countries.find(c => c.default) || countries[0]);
@@ -646,13 +646,13 @@ export function HomePage() {
               </div>
 
               <div>
-                <label className="form-label">Valor por Cartón ($) *</label>
+                <label className="form-label">Valor por Cartón ({selectedCountry.name}) *</label>
                 <input 
-                  type="number" required min="0" step="100"
+                  type="number" required min="0" step={selectedCountry.minCard}
                   className="glass-input"
                   value={orgForm.pricePerCard}
                   onChange={(e) => setOrgForm({...orgForm, pricePerCard: e.target.value})}
-                  placeholder="Ej: 5000 (0 para juego gratuito)"
+                  placeholder={`Ej: ${selectedCountry.exampleCard} (0 para juego gratuito)`}
                 />
               </div>
 
@@ -670,14 +670,17 @@ export function HomePage() {
 
               {orgForm.prizeType === 'CASH' ? (
                 <div>
-                  <label className="form-label">Valor del Premio ($) *</label>
+                  <label className="form-label">Valor del Premio ({selectedCountry.name}) *</label>
                   <input 
-                    type="number" required min="10000"
+                    type="number" required min={selectedCountry.minPrize}
                     className="glass-input"
                     value={orgForm.prizeValue}
                     onChange={(e) => setOrgForm({...orgForm, prizeValue: e.target.value})}
-                    placeholder="Ej: 500000"
+                    placeholder={`Ej: ${selectedCountry.examplePrize}`}
                   />
+                  <p style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.5)', marginTop: '0.25rem' }}>
+                    Mínimo: {selectedCountry.minPrize} para {selectedCountry.name}
+                  </p>
                 </div>
               ) : (
                 <>
