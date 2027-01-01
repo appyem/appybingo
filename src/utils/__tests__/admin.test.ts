@@ -93,15 +93,25 @@ describe('Conteo total de cartones solicitados', () => {
   });
 });
 
-describe('Construcción de enlace WhatsApp admin', () => {
-  it('construye el enlace correctamente con número colombiano', () => {
-    const link = buildAdminWhatsAppLink('3215179153', 'Hola');
+describe('Construcción de enlace WhatsApp admin (Internacional)', () => {
+  it('construye el enlace con número colombiano que ya tiene código de país', () => {
+    const link = buildAdminWhatsAppLink('573215179153', 'Hola');
     expect(link).toBe('whatsapp://send?phone=573215179153&text=Hola');
   });
 
-  it('construye el enlace con número que ya tiene código de país', () => {
-    const link = buildAdminWhatsAppLink('573215179153', 'Hola');
-    expect(link).toBe('whatsapp://send?phone=573215179153&text=Hola');
+  it('construye el enlace con número mexicano (internacional)', () => {
+    const link = buildAdminWhatsAppLink('525512345678', 'Hola');
+    expect(link).toBe('whatsapp://send?phone=525512345678&text=Hola');
+  });
+
+  it('construye el enlace con número español (internacional)', () => {
+    const link = buildAdminWhatsAppLink('34600123456', 'Hola');
+    expect(link).toBe('whatsapp://send?phone=34600123456&text=Hola');
+  });
+
+  it('NO fuerza el prefijo 57 a números sin código (comportamiento internacional)', () => {
+    const link = buildAdminWhatsAppLink('3215179153', 'Hola');
+    expect(link).toBe('whatsapp://send?phone=3215179153&text=Hola');
   });
 });
 
