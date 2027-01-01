@@ -14,26 +14,70 @@ export function generateRequestId(): string {
   return result;
 }
 
-export function normalizeWhatsApp(phone: string): string {
+export function normalizeWhatsApp(phone: string, countryCode?: string): string {
   let cleaned = phone.replace(/\D/g, '');
-  // Si es un número colombiano de 10 dígitos que empieza en 3, agregar 57
+  
+  // Si se proporciona un código de país, usarlo
+  if (countryCode) {
+    const code = countryCode.replace(/\D/g, '');
+    // Si el número ya empieza con el código, no duplicar
+    if (!cleaned.startsWith(code)) {
+      cleaned = code + cleaned;
+    }
+    return cleaned;
+  }
+  
+  // Compatibilidad hacia atrás: Si es un número colombiano de 10 dígitos que empieza en 3, agregar 57
   if (cleaned.length === 10 && cleaned.startsWith('3')) {
     cleaned = '57' + cleaned;
   }
   return cleaned;
 }
 
-export function isValidWhatsApp(phone: string): boolean {
-  const normalized = normalizeWhatsApp(phone);
-  return /^3\d{9}$/.test(normalized) || /^573\d{9}$/.test(normalized);
+export function isValidWhatsApp(phone: string, countryCode?: string): boolean {
+  const normalized = normalizeWhatsApp(phone, countryCode);
+  
+  // Validación flexible para números internacionales
+  // Debe tener entre 10 y 15 dígitos (estándar internacional E.164)
+  if (normalized.length < 10 || normalized.length > 15) {
+    return false;
+  }
+  
+  // Debe ser solo dígitos
+  if (!/^\d+$/.test(normalized)) {
+    return false;
+  }
+  
+  // Compatibilidad hacia atrás: Validación específica para Colombia
+  if (countryCode === '57' || (!countryCode && normalized.startsWith('57'))) {
+    return /^573\d{9}$/.test(normalized);
+  }
+  
+  return true;
 }
 
-export function formatWhatsAppDisplay(phone: string): string {
-  const normalized = normalizeWhatsApp(phone);
-  if (normalized.startsWith('57')) {
+export function formatWhatsAppDisplay(phone: string, countryCode?: string): string {
+  const normalized = normalizeWhatsApp(phone, countryCode);
+  
+  // Formateo específico para Colombia
+  if (normalized.startsWith('57') && normalized.length === 12) {
     return '+57 ' + normalized.slice(2, 5) + ' ' + normalized.slice(5, 8) + ' ' + normalized.slice(8);
   }
-  return normalized.slice(0, 3) + ' ' + normalized.slice(3, 6) + ' ' + normalized.slice(6);
+  
+  // Formateo genérico para otros países
+  // Intenta agrupar en bloques de 3-4 dígitos después del código de país
+  if (countryCode && normalized.startsWith(countryCode.replace(/\D/g, ''))) {
+    const code = countryCode.replace(/\D/g, '');
+    const number = normalized.slice(code.length);
+    const groups = [];
+    for (let i = 0; i < number.length; i += 3) {
+      groups.push(number.slice(i, i + 3));
+    }
+    return `+${code} ${groups.join(' ')}`;
+  }
+  
+  // Fallback: formateo básico
+  return '+' + normalized;
 }
 
 export function buildWhatsAppRequestMessage(name: string, phone: string, quantity: number, requestId: string): string {

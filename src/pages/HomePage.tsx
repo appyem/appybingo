@@ -196,9 +196,31 @@ export function HomePage() {
     scheduledDate: '',
     requesterName: '',
     requesterWhatsApp: '',
-    requireCedula: false,
+        requireCedula: false,
     isPrivate: false // <-- NUEVO CAMPO
   });
+
+  // Lista de países con sus códigos y banderas (orden alfabético)
+  const countries = [
+    { code: '57', name: 'Colombia', flag: '🇨🇴', default: true },
+    { code: '54', name: 'Argentina', flag: '🇦🇷' },
+    { code: '591', name: 'Bolivia', flag: '🇧🇴' },
+    { code: '55', name: 'Brasil', flag: '🇧🇷' },
+    { code: '1', name: 'Canadá', flag: '🇨🇦' },
+    { code: '56', name: 'Chile', flag: '🇨🇱' },
+    { code: '593', name: 'Ecuador', flag: '🇪🇨' },
+    { code: '34', name: 'España', flag: '🇪🇸' },
+    { code: '1', name: 'Estados Unidos', flag: '🇺🇸' },
+    { code: '52', name: 'México', flag: '🇲🇽' },
+    { code: '507', name: 'Panamá', flag: '🇵🇦' },
+    { code: '595', name: 'Paraguay', flag: '🇵🇾' },
+    { code: '51', name: 'Perú', flag: '🇵🇪' },
+    { code: '44', name: 'Reino Unido', flag: '🇬🇧' },
+    { code: '598', name: 'Uruguay', flag: '🇺🇾' },
+    { code: '58', name: 'Venezuela', flag: '🇻🇪' },
+  ].sort((a, b) => a.name.localeCompare(b.name));
+
+  const [selectedCountry, setSelectedCountry] = useState(countries.find(c => c.default) || countries[0]);
 
   useEffect(() => {
     let isMounted = true;
@@ -252,11 +274,13 @@ export function HomePage() {
     setIsSubmitting(true);
     
     try {
-      // 1. Normalizar el WhatsApp del organizador
+            // 1. Normalizar el WhatsApp del organizador usando el código de país seleccionado
       const cleanNumber = orgForm.requesterWhatsApp.replace(/\D/g, '');
-      const organizerId = cleanNumber.startsWith('57') ? cleanNumber : '57' + cleanNumber;
+      const organizerId = cleanNumber.startsWith(selectedCountry.code) 
+        ? cleanNumber 
+        : selectedCountry.code + cleanNumber;
 
-      // 2. Registrar/Actualizar al Organizador en la base de datos
+             // 2. Registrar/Actualizar al Organizador en la base de datos
       await organizerRepository.register({
         id: organizerId,
         name: orgForm.requesterName.trim(),
@@ -285,37 +309,10 @@ export function HomePage() {
         isPrivate: orgForm.isPrivate // <-- NUEVO CAMPO
       };
 
-      // 4. Crear el juego
+            // 4. Crear el juego
       await gameRepository.createGame(gameData);
       
-      // Notificación a tu WhatsApp admin
-      const adminWhatsApp = "573215179153"; 
-      const message = `¡Nueva solicitud de Bingo creada automáticamente!\n\n📌 *Evento:* ${orgForm.eventName}\n💰 *Valor cartón:* ${formatCurrency(Number(orgForm.pricePerCard))}\n🕒 *Fecha/Hora:* ${orgForm.scheduledDate ? new Date(orgForm.scheduledDate).toLocaleString('es-CO') : 'Sin programar'}\n👤 *Solicitante:* ${orgForm.requesterName}\n📱 *WhatsApp:* ${orgForm.requesterWhatsApp}\n\nEl juego ya está en estado DRAFT en tu panel.`;
       
-      // Limpiar formulario y cerrar modal
-            setOrgForm({
-        eventName: '', pricePerCard: '', prizeType: 'CASH',
-        prizeValue: '', prizeName: '', prizeDescription: '',
-        sponsorName: '', scheduledDate: '', requesterName: '', requesterWhatsApp: '',
-        requireCedula: false,
-        isPrivate: false // <-- RESETEAR CAMPO
-      });
-      setShowOrganizeModal(false);
-      
-            // Usamos location.href para asegurar compatibilidad y evitar el error de window.open
-      const whatsappUrl = `https://api.whatsapp.com/send?phone=${adminWhatsApp}&text=${encodeURIComponent(message)}`;
-      
-      // Intentamos abrir en nueva pestaña, si falla usamos la misma ventana
-      try {
-        const newWindow = window.open(whatsappUrl, '_blank');
-        if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
-          window.location.href = whatsappUrl;
-        }
-            } catch {
-        window.location.href = whatsappUrl;
-      }
-      
-      alert('¡Juego creado exitosamente! Un administrador lo revisará y activará pronto.');
     } catch (error: unknown) {
       const err = error as { message?: string };
       console.error('Error al crear el juego:', err);
@@ -709,13 +706,40 @@ export function HomePage() {
                     onChange={(e) => setOrgForm({...orgForm, requesterName: e.target.value})}
                     placeholder="Tu nombre completo"
                   />
-                  <input 
-                    type="tel" required
-                    className="glass-input"
-                    value={orgForm.requesterWhatsApp}
-                    onChange={(e) => setOrgForm({...orgForm, requesterWhatsApp: e.target.value})}
-                    placeholder="Tu número de WhatsApp (Ej: 3001234567)"
-                  />
+                                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <select 
+                      value={selectedCountry.code}
+                      onChange={(e) => {
+                        const country = countries.find(c => c.code === e.target.value && c.name === e.target.selectedOptions[0]?.getAttribute('data-name'));
+                        if (country) setSelectedCountry(country);
+                      }}
+                      style={{
+                        padding: '0.875rem 0.75rem',
+                        background: 'rgba(255, 255, 255, 0.05)',
+                        border: '1px solid rgba(255, 255, 255, 0.1)',
+                        borderRadius: '12px',
+                        color: 'white',
+                        fontSize: '0.9rem',
+                        outline: 'none',
+                        cursor: 'pointer',
+                        minWidth: '160px'
+                      }}
+                    >
+                      {countries.map((country) => (
+                        <option key={country.code + country.name} value={country.code} data-name={country.name} style={{ background: '#1a1a24' }}>
+                          {country.flag} +{country.code} {country.name}
+                        </option>
+                      ))}
+                    </select>
+                    <input 
+                      type="tel" required
+                      className="glass-input"
+                      value={orgForm.requesterWhatsApp}
+                      onChange={(e) => setOrgForm({...orgForm, requesterWhatsApp: e.target.value})}
+                      placeholder="3001234567"
+                      style={{ flex: 1 }}
+                    />
+                  </div>
                 </div>
               </div>
 
